@@ -1,1 +1,1 @@
-# siamese-ssl-pytorch
+# Siamese SSL in PyTorch
