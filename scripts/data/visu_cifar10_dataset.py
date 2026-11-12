@@ -1,12 +1,16 @@
 from siamese_ssl.data import CIFAR10Dataset, DatasetSplit
 from siamese_ssl.loggers import logger
+from siamese_ssl.utils.torch_utils import seed_everything
 
+SEED: int = 42
+VAL_FRACTION: float = 0.1
 SPLIT: DatasetSplit = DatasetSplit.TRAIN
 SHOW_PLOT: bool = True
 NUM_IMAGES: int = 10
 
 if __name__ == "__main__":
-    dataset = CIFAR10Dataset(split=SPLIT)
+    seed_everything(SEED)
+    dataset = CIFAR10Dataset(split=SPLIT, val_fraction=VAL_FRACTION, seed=SEED)
     dataset_len = len(dataset)
     logger.info(f"Length of `{dataset.name}` dataset: {dataset_len}")
     dataset_class_names = dataset.get_class_names()

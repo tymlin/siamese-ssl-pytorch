@@ -1,10 +1,11 @@
 import textwrap
 from abc import ABC, abstractmethod
+from collections.abc import Callable
 from pathlib import Path
-from typing import Callable
 
 import matplotlib.pyplot as plt
 import numpy as np
+import torch
 import torchvision
 from PIL import Image
 from torch import Tensor
@@ -85,7 +86,7 @@ class ImageDataset(VisionDataset, ABC):
 
         if n == 1:
             axes = [axes]
-        for idx, ax in zip(indices, axes):
+        for idx, ax in zip(indices, axes, strict=False):
             if after_transforms:
                 image, target = self[idx]
                 image = image.detach().cpu().permute(1, 2, 0).numpy()
@@ -115,37 +116,87 @@ class ImageDataset(VisionDataset, ABC):
 
 
 class CIFAR10Dataset(ImageDataset):
-    def __init__(self, split: DatasetSplit, transform: Callable | None = None) -> None:
-        if split not in (DatasetSplit.TRAIN, DatasetSplit.TEST):
-            msg = f"Unsupported dataset split: {split}. " "Expected 'train' or 'test'."
+    """CIFAR-10 with a reproducible, stratified train/validation split.
+
+    Train and validation must use the same ``seed`` and ``val_fraction``.
+    Validation receives ``int(class_size * val_fraction)`` images per class.
+    The official test set is used in full, in its original order.
+    """
+
+    def __init__(
+        self,
+        split: DatasetSplit,
+        transform: Callable | None = None,
+        *,
+        val_fraction: float = 0.1,
+        seed: int = 42,
+    ) -> None:
+        if not 0 < val_fraction < 1:
+            msg = f"`val_fraction` must be between 0 and 1 (exclusive), got {val_fraction}."
             logger.error(msg)
             raise ValueError(msg)
 
         super().__init__(transform=transform)
 
-        split_bool = split == DatasetSplit.TRAIN
+        self.split = split
+        self.val_fraction = val_fraction
+        self.seed = seed
+
         dataset_dir = DATASETS_DIRPATH / "cifar10"
         create_directory(dataset_dir, exist_ok=True)
         self.dataset: torchvision.datasets.CIFAR10 = torchvision.datasets.CIFAR10(
             root=dataset_dir,
-            train=split_bool,
+            train=split != DatasetSplit.TEST,
             transform=None,
             download=True,
         )
 
+        if split == DatasetSplit.TEST:
+            self.indices = list(range(len(self.dataset.targets)))
+        else:
+            train_indices, val_indices = self._make_train_val_indices()
+            self.indices = train_indices if split == DatasetSplit.TRAIN else val_indices
+
         self.name = f"{self.dataset.__class__.__name__}-{split}"
         self.initialize_classes_dicts()
 
-        logger.info(f"Initialized `{self.name}` dataset")
+        logger.info(
+            f"Initialized `{self.name}` dataset with {len(self)} images (seed={seed}, val_fraction={val_fraction})"
+        )
+
+    def _make_train_val_indices(self) -> tuple[list[int], list[int]]:
+        targets = torch.tensor(self.dataset.targets)
+        generator = torch.Generator().manual_seed(self.seed)
+        train_indices: list[int] = []
+        val_indices: list[int] = []
+
+        for class_id in targets.unique(sorted=True):
+            class_indices = torch.where(targets == class_id)[0]
+            num_val = int(len(class_indices) * self.val_fraction)
+            if not 0 < num_val < len(class_indices):
+                msg = (
+                    f"`val_fraction={self.val_fraction}` must leave at least one image per class "
+                    "in both train and validation."
+                )
+                logger.error(msg)
+                raise ValueError(msg)
+
+            permutation = torch.randperm(len(class_indices), generator=generator)
+            shuffled_indices = class_indices[permutation]
+            val_indices.extend(shuffled_indices[:num_val].tolist())
+            train_indices.extend(shuffled_indices[num_val:].tolist())
+
+        # preserve source order, the training dataloader handles shuffling
+        return sorted(train_indices), sorted(val_indices)
 
     def get_raw_image(self, index: int) -> np.ndarray:
-        return self.dataset.data[index]
+        return self.dataset.data[self.indices[index]]
 
     def get_raw_target(self, index: int) -> int:
-        return self.dataset.targets[index]
+        return self.dataset.targets[self.indices[index]]
 
     def get_class_names(self) -> list[str]:
         return self.dataset.classes
 
     def get_dataset_len(self) -> int:
-        return len(self.dataset.targets)
+        return len(self.indices)
