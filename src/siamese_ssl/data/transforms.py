@@ -37,3 +37,13 @@ def build_standard_transform(image_size: tuple[int, int] | None = None) -> v2.Co
         ]
     )
     return transform
+
+
+def build_eval_transform(image_size: tuple[int, int] | None = None) -> v2.Compose:
+    transform = v2.Compose(
+        [
+            build_basic_transform(image_size),
+            v2.Normalize(mean=CIFAR10_MEAN, std=CIFAR10_STD),
+        ]
+    )
+    return transform

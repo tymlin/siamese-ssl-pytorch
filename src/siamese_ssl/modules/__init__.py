@@ -1,0 +1,1 @@
+from siamese_ssl.modules.supervised_classifier import SupervisedClassifierLightningModule
