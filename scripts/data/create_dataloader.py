@@ -3,13 +3,14 @@ from siamese_ssl.loggers import logger
 from siamese_ssl.utils.torch_utils import seed_everything
 
 SEED: int = 42
-VAL_FRACTION: float = 0.1
+HOLDOUT_FRACTION: float = 0.1
 
 if __name__ == "__main__":
     seed_everything(SEED)
-    train_ds = CIFAR10Dataset(split=DatasetSplit.TRAIN, val_fraction=VAL_FRACTION, seed=SEED)
-    val_ds = CIFAR10Dataset(split=DatasetSplit.VALIDATION, val_fraction=VAL_FRACTION, seed=SEED)
-    test_ds = CIFAR10Dataset(split=DatasetSplit.TEST, seed=SEED)
+    train_ds = CIFAR10Dataset(split=DatasetSplit.TRAIN, holdout_fraction=HOLDOUT_FRACTION, seed=SEED)
+    val_split = DatasetSplit.VALIDATION if HOLDOUT_FRACTION > 0 else DatasetSplit.TEST
+    val_ds = CIFAR10Dataset(split=val_split, holdout_fraction=HOLDOUT_FRACTION, seed=SEED)
+    test_ds = CIFAR10Dataset(split=DatasetSplit.TEST, holdout_fraction=HOLDOUT_FRACTION, seed=SEED)
 
     datamodule = DataModule(
         train_ds=train_ds,

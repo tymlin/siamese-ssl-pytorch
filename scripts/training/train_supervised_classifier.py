@@ -13,6 +13,7 @@ from siamese_ssl.consts import NOW
 from siamese_ssl.data import (
     CIFAR10Dataset,
     DataModule,
+    DatasetSplit,
     build_eval_transform,
     build_standard_transform,
 )
@@ -30,6 +31,8 @@ if __name__ == "__main__":
         run_name_suffix="resnet18_adamw_e-100",
         data=DataConfig(
             batch_size=BATCH_SIZE,
+            holdout_fraction=0.0,
+            val_split=DatasetSplit.TEST,
         ),
         scheduler=SchedulerConfig(enabled=False),
         trainer=TrainerConfig(max_epochs=EPOCHS),
@@ -52,13 +55,21 @@ if __name__ == "__main__":
         split=config.data.train_split,
         transform=train_transforms,
         seed=config.seed,
-        val_fraction=config.data.val_fraction,
+        holdout_fraction=config.data.holdout_fraction,
     )
     val_ds = CIFAR10Dataset(
-        split=config.data.val_split, transform=eval_transforms, seed=config.seed, val_fraction=config.data.val_fraction
+        split=config.data.val_split,
+        transform=eval_transforms,
+        seed=config.seed,
+        holdout_fraction=config.data.holdout_fraction,
     )
     test_ds = (
-        CIFAR10Dataset(split=config.data.test_split, transform=eval_transforms, seed=config.seed)
+        CIFAR10Dataset(
+            split=config.data.test_split,
+            transform=eval_transforms,
+            seed=config.seed,
+            holdout_fraction=config.data.holdout_fraction,
+        )
         if config.data.test_split is not None
         else None
     )
@@ -142,6 +153,7 @@ if __name__ == "__main__":
         optimizer_config=config.optimizer,
         scheduler_config=config.scheduler,
     )
+    logger.info(f"Starting training for module `{module.name}` with model `{module.model.name}`")
     trainer.fit(
         module,
         train_dataloaders=datamodule.get_train_dataloader(),
@@ -150,6 +162,7 @@ if __name__ == "__main__":
 
     test_dataloader = datamodule.get_test_dataloader()
     if test_dataloader is not None:
+        logger.info(f"Starting evaluation for module `{module.name}` with model `{module.model.name}`")
         test_metrics = trainer.test(
             model=module,
             dataloaders=test_dataloader,

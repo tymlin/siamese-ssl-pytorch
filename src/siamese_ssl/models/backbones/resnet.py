@@ -1,7 +1,7 @@
 """ResNet backbone adapted for CIFAR-sized images.
 
 Uses a 3x3, stride-1 input convolution without initial max pooling.
-Returns spatial feature maps before global average pooling and classification.
+Returns feature vectors after global average pooling and flattening.
 
 Adapted from kuangliu/pytorch-cifar:
 https://github.com/kuangliu/pytorch-cifar/blob/master/models/resnet.py
@@ -81,7 +81,15 @@ class ResNetBackbone(BaseModel):
         self.layer2 = self._make_layer(block, 128, num_blocks[1], stride=2)
         self.layer3 = self._make_layer(block, 256, num_blocks[2], stride=2)
         self.layer4 = self._make_layer(block, 512, num_blocks[3], stride=2)
+        self.avg_pool = nn.AdaptiveAvgPool2d((1, 1))
         self.out_features: int = 512 * block.expansion
+
+        for module in self.modules():
+            if isinstance(module, nn.Conv2d):
+                nn.init.kaiming_normal_(module.weight, mode="fan_out", nonlinearity="relu")
+            elif isinstance(module, nn.BatchNorm2d):
+                nn.init.ones_(module.weight)
+                nn.init.zeros_(module.bias)
 
     def _make_layer(self, block: type[BasicBlock] | type[Bottleneck], planes: int, num_blocks: int, stride: int):
         strides = [stride] + [1] * (num_blocks - 1)
@@ -92,11 +100,14 @@ class ResNetBackbone(BaseModel):
         return nn.Sequential(*layers)
 
     def forward(self, x: Tensor) -> Tensor:
+        B, *_ = x.shape
         out = F.relu(self.bn1(self.conv1(x)))
         out = self.layer1(out)
         out = self.layer2(out)
         out = self.layer3(out)
         out = self.layer4(out)
+        out = self.avg_pool(out)
+        out = out.view(B, -1)
         return out
 
 

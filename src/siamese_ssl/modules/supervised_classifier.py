@@ -18,6 +18,8 @@ if TYPE_CHECKING:
 
 
 class SupervisedClassifierLightningModule(L.LightningModule):
+    name: str
+
     def __init__(
         self,
         model: BaseModel,
@@ -41,6 +43,10 @@ class SupervisedClassifierLightningModule(L.LightningModule):
         )
 
         self.loss_fn = nn.CrossEntropyLoss(label_smoothing=0.0)
+
+    @property
+    def name(self):
+        return self.__class__.__name__
 
     def forward(self, x):
         return self.model(x)

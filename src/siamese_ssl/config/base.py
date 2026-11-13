@@ -28,11 +28,11 @@ class DataConfig(BaseConfig):
         default=DatasetSplit.TEST,
         description="Source dataset split used for testing. None means no separate test dataset is created.",
     )
-    val_fraction: float = Field(
-        default=0.1,
-        gt=0.0,
+    holdout_fraction: float = Field(
+        default=0.0,
+        ge=0.0,
         lt=1.0,
-        description="Fraction of training data used for validation.",
+        description="Fraction of the source training set reserved as a holdout. Zero keeps the full training set.",
     )
     image_size: tuple[Annotated[int, Field(ge=1)], Annotated[int, Field(ge=1)]] | None = Field(
         default=None,

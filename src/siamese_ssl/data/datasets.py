@@ -116,10 +116,12 @@ class ImageDataset(VisionDataset, ABC):
 
 
 class CIFAR10Dataset(ImageDataset):
-    """CIFAR-10 with a reproducible, stratified train/validation split.
+    """CIFAR-10 with a reproducible, stratified training holdout.
 
-    Train and validation must use the same ``seed`` and ``val_fraction``.
-    Validation receives ``int(class_size * val_fraction)`` images per class.
+    Train and validation must use the same ``seed`` and ``holdout_fraction``.
+    The validation split exposes the holdout with
+    ``int(class_size * holdout_fraction)`` images per class.
+    A zero holdout fraction keeps the full training set and leaves the holdout empty.
     The official test set is used in full, in its original order.
     """
 
@@ -128,18 +130,18 @@ class CIFAR10Dataset(ImageDataset):
         split: DatasetSplit,
         transform: Callable | None = None,
         *,
-        val_fraction: float = 0.1,
+        holdout_fraction: float = 0.1,
         seed: int = 42,
     ) -> None:
-        if not 0 < val_fraction < 1:
-            msg = f"`val_fraction` must be between 0 and 1 (exclusive), got {val_fraction}."
+        if not 0 <= holdout_fraction < 1:
+            msg = f"`holdout_fraction` must be in [0, 1), got {holdout_fraction}."
             logger.error(msg)
             raise ValueError(msg)
 
         super().__init__(transform=transform)
 
         self.split = split
-        self.val_fraction = val_fraction
+        self.holdout_fraction = holdout_fraction
         self.seed = seed
 
         dataset_dir = DATASETS_DIRPATH / "cifar10"
@@ -154,40 +156,44 @@ class CIFAR10Dataset(ImageDataset):
         if split == DatasetSplit.TEST:
             self.indices = list(range(len(self.dataset.targets)))
         else:
-            train_indices, val_indices = self._make_train_val_indices()
-            self.indices = train_indices if split == DatasetSplit.TRAIN else val_indices
+            train_indices, holdout_indices = self._make_train_holdout_indices()
+            self.indices = train_indices if split == DatasetSplit.TRAIN else holdout_indices
 
         self.name = f"{self.dataset.__class__.__name__}-{split}"
         self.initialize_classes_dicts()
 
         logger.info(
-            f"Initialized `{self.name}` dataset with {len(self)} images (seed={seed}, val_fraction={val_fraction})"
+            f"Initialized `{self.name}` dataset with {len(self)} images "
+            f"(seed={seed}, holdout_fraction={holdout_fraction})"
         )
 
-    def _make_train_val_indices(self) -> tuple[list[int], list[int]]:
+    def _make_train_holdout_indices(self) -> tuple[list[int], list[int]]:
+        if self.holdout_fraction == 0:
+            return list(range(len(self.dataset))), []
+
         targets = torch.tensor(self.dataset.targets)
         generator = torch.Generator().manual_seed(self.seed)
         train_indices: list[int] = []
-        val_indices: list[int] = []
+        holdout_indices: list[int] = []
 
         for class_id in targets.unique(sorted=True):
             class_indices = torch.where(targets == class_id)[0]
-            num_val = int(len(class_indices) * self.val_fraction)
-            if not 0 < num_val < len(class_indices):
+            num_holdout = int(len(class_indices) * self.holdout_fraction)
+            if not 0 < num_holdout < len(class_indices):
                 msg = (
-                    f"`val_fraction={self.val_fraction}` must leave at least one image per class "
-                    "in both train and validation."
+                    f"`holdout_fraction={self.holdout_fraction}` must leave at least one image per class "
+                    "in both train and holdout."
                 )
                 logger.error(msg)
                 raise ValueError(msg)
 
             permutation = torch.randperm(len(class_indices), generator=generator)
             shuffled_indices = class_indices[permutation]
-            val_indices.extend(shuffled_indices[:num_val].tolist())
-            train_indices.extend(shuffled_indices[num_val:].tolist())
+            holdout_indices.extend(shuffled_indices[:num_holdout].tolist())
+            train_indices.extend(shuffled_indices[num_holdout:].tolist())
 
         # preserve source order, the training dataloader handles shuffling
-        return sorted(train_indices), sorted(val_indices)
+        return sorted(train_indices), sorted(holdout_indices)
 
     def get_raw_image(self, index: int) -> np.ndarray:
         return self.dataset.data[self.indices[index]]
