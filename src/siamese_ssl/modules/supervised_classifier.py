@@ -4,7 +4,7 @@ from typing import TYPE_CHECKING, Any
 
 import lightning as L
 import torch
-from torch import nn
+from torch import Tensor, nn
 from torchmetrics.functional.classification import multiclass_accuracy
 
 from siamese_ssl.models import BaseModel
@@ -35,6 +35,9 @@ class SupervisedClassifierLightningModule(L.LightningModule):
         self.model = model
         self.optimizer_config = OptimizerConfig.model_validate(optimizer_config)
         self.scheduler_config = SchedulerConfig.model_validate(scheduler_config)
+
+        self.loss_fn = nn.CrossEntropyLoss(label_smoothing=0.0)
+
         self.save_hyperparameters(
             {
                 "optimizer_config": self.optimizer_config.model_dump(mode="json"),
@@ -42,14 +45,13 @@ class SupervisedClassifierLightningModule(L.LightningModule):
             }
         )
 
-        self.loss_fn = nn.CrossEntropyLoss(label_smoothing=0.0)
-
     @property
     def name(self):
         return self.__class__.__name__
 
-    def forward(self, x):
-        return self.model(x)
+    def forward(self, x: Tensor) -> Tensor:
+        output = self.model(x)
+        return output
 
     def configure_optimizers(self):
         optimizer_cls = {OptimizerType.ADAMW: torch.optim.AdamW, OptimizerType.ADAM: torch.optim.Adam}[
@@ -80,7 +82,7 @@ class SupervisedClassifierLightningModule(L.LightningModule):
 
     def _common_step(self, batch, mode="train"):
         imgs, labels = batch
-        preds = self.model(imgs)
+        preds = self.forward(imgs)
         loss = self.loss_fn(preds, labels)
 
         metric_labels = labels.argmax(dim=1) if labels.ndim == 2 else labels

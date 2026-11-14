@@ -8,7 +8,7 @@ from siamese_ssl.callbacks import (
     RichModelSummaryCallback,
     RichProgressBarCallback,
 )
-from siamese_ssl.config import DataConfig, RunConfig, SchedulerConfig, TrainerConfig
+from siamese_ssl.config import DataConfig, RunConfig, TrainerConfig
 from siamese_ssl.consts import NOW
 from siamese_ssl.data import (
     CIFAR10Dataset,
@@ -34,7 +34,6 @@ if __name__ == "__main__":
             holdout_fraction=0.0,
             val_split=DatasetSplit.TEST,
         ),
-        scheduler=SchedulerConfig(enabled=False),
         trainer=TrainerConfig(max_epochs=EPOCHS),
     )
     run_name_suffix = f"_{config.run_name_suffix}" if config.run_name_suffix else ""
