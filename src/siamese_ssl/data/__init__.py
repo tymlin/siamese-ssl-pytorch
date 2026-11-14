@@ -6,11 +6,11 @@ from siamese_ssl.data.datasets import (
 from siamese_ssl.data.transforms import (
     CIFAR10_MEAN,
     CIFAR10_STD,
+    BasicTransform,
+    EvalTransform,
+    SimCLRTransform,
+    StandardTransform,
     TwoViewsTransform,
-    build_basic_transform,
-    build_eval_transform,
-    build_simclr_transform,
-    build_standard_transform,
 )
 from siamese_ssl.data.types import DatasetSplit
 
@@ -20,10 +20,10 @@ __all__ = [
     "CIFAR10Dataset",
     "DatasetSplit",
     "TwoViewsTransform",
-    "build_basic_transform",
-    "build_simclr_transform",
-    "build_standard_transform",
-    "build_eval_transform",
+    "BasicTransform",
+    "SimCLRTransform",
+    "StandardTransform",
+    "EvalTransform",
     "CIFAR10_MEAN",
     "CIFAR10_STD",
 ]

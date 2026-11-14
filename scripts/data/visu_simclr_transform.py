@@ -1,6 +1,6 @@
 import matplotlib.pyplot as plt
 
-from siamese_ssl.data import CIFAR10Dataset, DatasetSplit, TwoViewsTransform, build_simclr_transform
+from siamese_ssl.data import CIFAR10Dataset, DatasetSplit, SimCLRTransform
 from siamese_ssl.loggers import logger
 from siamese_ssl.utils.torch_utils import seed_everything
 
@@ -11,7 +11,7 @@ NUM_IMAGES: int = 10
 
 if __name__ == "__main__":
     seed_everything(SEED)
-    transform = TwoViewsTransform(build_simclr_transform())
+    transform = SimCLRTransform()
     dataset = CIFAR10Dataset(split=SPLIT, transform=transform, seed=SEED)
 
     fig, axes = plt.subplots(3, NUM_IMAGES, figsize=(3 * NUM_IMAGES, 9), squeeze=False)

@@ -14,8 +14,8 @@ from siamese_ssl.data import (
     CIFAR10Dataset,
     DataModule,
     DatasetSplit,
-    build_eval_transform,
-    build_standard_transform,
+    EvalTransform,
+    StandardTransform,
 )
 from siamese_ssl.loggers import configure_logger, logger
 from siamese_ssl.models import ResNet18CIFAR, ResNet50CIFAR
@@ -49,8 +49,8 @@ if __name__ == "__main__":
 
     image_size = config.data.image_size
     crop_size = image_size if image_size is not None else (32, 32)
-    train_transforms = build_standard_transform(image_size=image_size, crop_size=crop_size)
-    eval_transforms = build_eval_transform(image_size=config.data.image_size)
+    train_transforms = StandardTransform(image_size=image_size, crop_size=crop_size)
+    eval_transforms = EvalTransform(image_size=config.data.image_size)
 
     train_ds = CIFAR10Dataset(
         split=config.data.train_split,
