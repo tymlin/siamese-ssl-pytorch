@@ -7,3 +7,4 @@ from siamese_ssl.models.resnet import (
     ResNet152CIFAR,
     ResNetCIFAR,
 )
+from siamese_ssl.models.simclr import SimCLR, SimCLRResNet18, SimCLRResNet50

@@ -111,12 +111,37 @@ class ResNetBackbone(BaseModel):
         return out
 
 
+class ResNet18Backbone(ResNetBackbone):
+    def __init__(self) -> None:
+        super().__init__(block=BasicBlock, num_blocks=(2, 2, 2, 2))
+
+
+class ResNet50Backbone(ResNetBackbone):
+    def __init__(self) -> None:
+        super().__init__(block=Bottleneck, num_blocks=(3, 4, 6, 3))
+
+
+class ResNet34Backbone(ResNetBackbone):
+    def __init__(self) -> None:
+        super().__init__(block=BasicBlock, num_blocks=(3, 4, 6, 3))
+
+
+class ResNet101Backbone(ResNetBackbone):
+    def __init__(self) -> None:
+        super().__init__(block=Bottleneck, num_blocks=(3, 4, 23, 3))
+
+
+class ResNet152Backbone(ResNetBackbone):
+    def __init__(self) -> None:
+        super().__init__(block=Bottleneck, num_blocks=(3, 8, 36, 3))
+
+
 if __name__ == "__main__":
     import torch
 
     from siamese_ssl.loggers import logger
 
-    model = ResNetBackbone(BasicBlock, (3, 4, 6, 3))
+    model = ResNet18Backbone()
     x = torch.randn(2, 3, 32, 32)
     out = model(x)
     logger.info(f"Output shape: {out.shape}")

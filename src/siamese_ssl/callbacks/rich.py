@@ -21,3 +21,11 @@ class RichProgressBarCallback(RichProgressBar):
             return
 
         logger.bind(file_only=True).info(f"\n{progress_to_str(self.progress)}")
+
+    def on_test_end(self, trainer, pl_module):
+        super().on_test_end(trainer, pl_module)
+
+        if not trainer.is_global_zero or self.progress is None:
+            return
+
+        logger.bind(file_only=True).info(f"\n{progress_to_str(self.progress)}")

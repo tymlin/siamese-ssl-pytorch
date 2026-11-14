@@ -24,6 +24,19 @@ class FinalMetricsCallback(Callback):
 
         logger.info(f"Final epoch metrics:\n{summary}")
 
+    def on_test_end(self, trainer, pl_module):
+        if not trainer.is_global_zero:
+            return
+
+        metrics = trainer.callback_metrics
+        summary = "\n".join(
+            f"\t{name}: {float(value):.4f}"
+            for name, value in metrics.items()
+            if name.startswith("test_") and not name.endswith("_step") and f"{name}_epoch" not in metrics
+        )
+
+        logger.info(f"Final test metrics:\n{summary}")
+
 
 class MetricsPlotCallback(Callback):
     def on_train_epoch_start(self, trainer, pl_module):

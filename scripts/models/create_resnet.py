@@ -1,7 +1,7 @@
 import torch
 
 from siamese_ssl.loggers import logger
-from siamese_ssl.models.resnet import ResNet18CIFAR, ResNet34CIFAR, ResNet50CIFAR, ResNet101CIFAR, ResNet152CIFAR
+from siamese_ssl.models import ResNet18CIFAR, ResNet34CIFAR, ResNet50CIFAR, ResNet101CIFAR, ResNet152CIFAR
 
 if __name__ == "__main__":
     model = ResNet50CIFAR(num_classes=10)
