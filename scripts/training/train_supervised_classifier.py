@@ -18,7 +18,7 @@ from siamese_ssl.data import (
     build_standard_transform,
 )
 from siamese_ssl.loggers import configure_logger, logger
-from siamese_ssl.models import ResNet18CIFAR
+from siamese_ssl.models import ResNet18CIFAR, ResNet50CIFAR
 from siamese_ssl.modules import SupervisedClassifierLightningModule
 from siamese_ssl.utils.files import save_json
 from siamese_ssl.utils.torch_utils import seed_everything
@@ -28,7 +28,7 @@ BATCH_SIZE = 128
 
 if __name__ == "__main__":
     config = RunConfig(
-        run_name_suffix="resnet18_adamw_e-100",
+        run_name_suffix="resnet50_adamw_e-100",
         data=DataConfig(
             batch_size=BATCH_SIZE,
             holdout_fraction=0.0,
@@ -48,7 +48,9 @@ if __name__ == "__main__":
 
     seed_everything(config.seed)
 
-    train_transforms = build_standard_transform(image_size=config.data.image_size)
+    image_size = config.data.image_size
+    crop_size = image_size if image_size is not None else (32, 32)
+    train_transforms = build_standard_transform(image_size=image_size, crop_size=crop_size)
     eval_transforms = build_eval_transform(image_size=config.data.image_size)
 
     train_ds = CIFAR10Dataset(
@@ -138,7 +140,7 @@ if __name__ == "__main__":
         ]
     )
 
-    model = ResNet18CIFAR(num_classes=10)
+    model = ResNet50CIFAR(num_classes=10)
 
     trainer = L.Trainer(
         default_root_dir=run_dirpath,

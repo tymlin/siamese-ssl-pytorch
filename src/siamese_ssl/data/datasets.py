@@ -51,7 +51,7 @@ class ImageDataset(VisionDataset, ABC):
     def __len__(self) -> int:
         return self.get_dataset_len()
 
-    def __getitem__(self, index: int) -> tuple[Tensor, int]:
+    def __getitem__(self, index: int) -> tuple[Tensor | tuple[Tensor, Tensor] | list[Tensor], int]:
         image = self.get_raw_image(index)
         target = self.get_raw_target(index)
         image = Image.fromarray(image)
@@ -130,7 +130,7 @@ class CIFAR10Dataset(ImageDataset):
         split: DatasetSplit,
         transform: Callable | None = None,
         *,
-        holdout_fraction: float = 0.1,
+        holdout_fraction: float = 0.0,
         seed: int = 42,
     ) -> None:
         if not 0 <= holdout_fraction < 1:

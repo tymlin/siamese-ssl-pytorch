@@ -15,6 +15,8 @@ class ModuleSummaryCallback(Callback):
 
         dataloader = trainer.train_dataloader
         image, _ = dataloader.dataset[0]
+        if isinstance(image, (tuple, list)):
+            image = image[0]
         channels, height, width = image.shape
         input_shape = (dataloader.batch_size, channels, height, width)
 
