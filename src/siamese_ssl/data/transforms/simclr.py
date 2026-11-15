@@ -1,13 +1,15 @@
 import torch
+from PIL import Image
+from torch import Tensor
 from torchvision.transforms import InterpolationMode, v2
 
 from siamese_ssl.data.transforms.two_views import TwoViewsTransform
 
 
-class SimCLRTransform(TwoViewsTransform):
-    """Create two SimCLR views using the official CIFAR augmentation settings by default.
+class SimCLRViewTransform:
+    """Create one SimCLR view using the official CIFAR augmentation settings by default.
 
-    Returns two float32 images in [0, 1], without mean/std normalization.
+    Returns a float32 image in [0, 1], without mean/std normalization.
     Reference: https://github.com/google-research/simclr#pretraining
     """
 
@@ -44,4 +46,27 @@ class SimCLRTransform(TwoViewsTransform):
             steps.append(v2.RandomApply([v2.GaussianBlur(kernel_size, sigma=(0.1, 2.0))], p=0.5))
 
         steps.append(v2.ToDtype(torch.float32, scale=True))
-        super().__init__(transform=v2.Compose(steps))
+        self.transform = v2.Compose(steps)
+
+    def __call__(self, image: Image.Image | Tensor) -> Tensor:
+        return self.transform(image)
+
+    def __repr__(self) -> str:
+        return f"{self.__class__.__name__}(transform={self.transform!r})"
+
+
+class SimCLRTransform(TwoViewsTransform):
+    """Create two independently augmented views using SimCLRViewTransform."""
+
+    def __init__(
+        self,
+        image_size: tuple[int, int] = (32, 32),
+        jitter_strength: float = 0.5,
+        gaussian_blur: bool = False,
+    ) -> None:
+        view_transform = SimCLRViewTransform(
+            image_size=image_size,
+            jitter_strength=jitter_strength,
+            gaussian_blur=gaussian_blur,
+        )
+        super().__init__(transform=view_transform)
