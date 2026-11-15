@@ -11,6 +11,8 @@ class NTXentLoss(nn.Module):
     Both inputs contain projections of shape (batch_size, projection_dim). Matching rows must represent two augmented
     views of the same image. Projections are L2-normalized internally. The loss is averaged over both views, using the
     other images in the batch as negatives.
+
+    By default, forward returns only the loss. Set return_details=True to also return logits and targets.
     """
 
     def __init__(self, temperature: float = 0.5) -> None:
@@ -21,7 +23,7 @@ class NTXentLoss(nn.Module):
             raise ValueError(msg)
         self.temperature = temperature
 
-    def forward(self, z1: Tensor, z2: Tensor) -> Tensor:
+    def compute_logits_and_targets(self, z1: Tensor, z2: Tensor) -> tuple[Tensor, Tensor]:
         if z1.ndim != 2 or z1.shape != z2.shape:
             msg = "Both projections must have the same shape (batch_size, projection_dim)."
             logger.error(msg)
@@ -46,6 +48,13 @@ class NTXentLoss(nn.Module):
 
         # In [z1, z2], each positive pair is separated by batch_size rows.
         targets = (torch.arange(2 * batch_size, device=z.device) + batch_size) % (2 * batch_size)
+        return logits, targets
 
+    def forward(
+        self, z1: Tensor, z2: Tensor, *, return_details: bool = False
+    ) -> Tensor | tuple[Tensor, Tensor, Tensor]:
+        logits, targets = self.compute_logits_and_targets(z1, z2)
         loss = F.cross_entropy(logits, targets)
+        if return_details:
+            return loss, logits, targets
         return loss

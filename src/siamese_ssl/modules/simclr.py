@@ -5,6 +5,7 @@ from typing import TYPE_CHECKING, Any
 import lightning as L
 import torch
 from torch import Tensor
+from torchmetrics.functional.classification import multiclass_accuracy
 
 from siamese_ssl.losses import NTXentLoss
 from siamese_ssl.models import SimCLR
@@ -85,9 +86,17 @@ class SimCLRLightningModule(L.LightningModule):
         (view1, view2), labels = batch
         h1, z1 = self.forward(view1)
         h2, z2 = self.forward(view2)
-        loss = self.loss_fn(z1, z2)
+        loss, logits, targets = self.loss_fn(z1, z2, return_details=True)
+
+        contrastive_acc = multiclass_accuracy(
+            logits.detach(),
+            targets,
+            num_classes=logits.shape[1],
+            average="micro",
+        )
 
         self.log(f"{mode}_loss", loss, prog_bar=True, on_epoch=True)
+        self.log(f"{mode}_contrastive_acc", contrastive_acc, prog_bar=True, on_epoch=True)
         return loss
 
     def training_step(self, batch, batch_idx):
