@@ -14,20 +14,20 @@ def knn_predict(
     k: int = 200,
     temperature: float = 0.1,
 ) -> Tensor:
-    """Predict class rankings using cosine similarity and weighted k-nearest neighbors
+    """Predict class rankings using cosine similarity and weighted k-nearest neighbors.
 
-    Query features must be L2-normalized along their rows, and bank features along their columns
-    Normalization is performed before calling this function so the bank can be reused across query batches
-    All inputs must be on the same device, with matching dtypes for features and feature_bank
+    Query features must be L2-normalized along their rows, and bank features along their columns. Normalization is
+    performed before calling this function so the bank can be reused across query batches. All inputs must be on the
+    same device, with matching dtypes for features and feature_bank.
 
-    :param features: Query representations of shape (batch_size, feature_dim)
-    :param feature_bank: Bank representations of shape (feature_dim, bank_size)
-    :param bank_labels: Class indices of shape (bank_size,), with dtype torch.long and values in [0, num_classes)
-    :param num_classes: Number of classes
-    :param k: Number of nearest neighbors used for voting
-    :param temperature: Positive temperature controlling neighbor weights, independent of the SSL loss temperature
-    :return: Class indices of shape (batch_size, num_classes), sorted by descending weighted vote
-        The first column contains the top-1 predictions. These are class indices, not probabilities
+    :param features: Query representations of shape (batch_size, feature_dim).
+    :param feature_bank: Bank representations of shape (feature_dim, bank_size).
+    :param bank_labels: Class indices of shape (bank_size,), with dtype torch.long and values in [0, num_classes).
+    :param num_classes: Number of classes.
+    :param k: Number of nearest neighbors used for voting.
+    :param temperature: Positive temperature controlling neighbor weights, independent of the SSL loss temperature.
+    :return: Class indices of shape (batch_size, num_classes), sorted by descending weighted vote.
+        The first column contains the top-1 predictions. These are class indices, not probabilities.
 
     References:
         Lightly: https://github.com/lightly-ai/lightly/blob/master/lightly/utils/benchmarking/knn.py

@@ -139,7 +139,7 @@ if __name__ == "__main__":
         ]
     )
 
-    model = ResNet50CIFAR(num_classes=10)
+    model = ResNet50CIFAR(num_classes=train_ds.num_classes)
 
     trainer = L.Trainer(
         default_root_dir=run_dirpath,

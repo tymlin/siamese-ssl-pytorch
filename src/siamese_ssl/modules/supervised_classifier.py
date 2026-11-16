@@ -46,7 +46,7 @@ class SupervisedClassifierLightningModule(L.LightningModule):
         )
 
     @property
-    def name(self):
+    def name(self) -> str:
         return self.__class__.__name__
 
     def forward(self, x: Tensor) -> Tensor:
@@ -80,7 +80,7 @@ class SupervisedClassifierLightningModule(L.LightningModule):
         }
         return config
 
-    def _common_step(self, batch, mode="train"):
+    def _common_step(self, batch, mode="train") -> dict[str, Tensor]:
         imgs, labels = batch
         preds = self.forward(imgs)
         loss = self.loss_fn(preds, labels)
@@ -96,14 +96,20 @@ class SupervisedClassifierLightningModule(L.LightningModule):
 
         self.log(f"{mode}_loss", loss, prog_bar=True, on_epoch=True)
         self.log(f"{mode}_acc", accuracy, prog_bar=True, on_epoch=True)
-        return loss, accuracy
+        output = {
+            "loss": loss,
+            "accuracy": accuracy,
+        }
+        return output
 
-    def training_step(self, batch, batch_idx):
-        loss, accuracy = self._common_step(batch, mode="train")
-        return loss
+    def training_step(self, batch, batch_idx) -> dict[str, Tensor]:
+        output = self._common_step(batch, mode="train")
+        return output
 
-    def validation_step(self, batch, batch_idx):
-        self._common_step(batch, mode="val")
+    def validation_step(self, batch, batch_idx) -> dict[str, Tensor]:
+        output = self._common_step(batch, mode="val")
+        return output
 
-    def test_step(self, batch, batch_idx):
-        self._common_step(batch, mode="test")
+    def test_step(self, batch, batch_idx) -> dict[str, Tensor]:
+        output = self._common_step(batch, mode="test")
+        return output

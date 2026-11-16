@@ -110,6 +110,19 @@ class KNNConfig(BaseConfig):
     )
 
 
+class OnlineEvaluatorConfig(BaseConfig):
+    lr: float = Field(
+        default=1e-4,
+        gt=0,
+        description="Adam learning rate for the online linear head",
+    )
+    weight_decay: float = Field(
+        default=0.0,
+        ge=0,
+        description="Weight decay for the online linear head",
+    )
+
+
 class OptimizerConfig(BaseConfig):
     name: OptimizerType = Field(
         default=OptimizerType.ADAMW,
@@ -252,4 +265,8 @@ class SSLRunConfig(RunConfig):
     knn: KNNConfig | None = Field(
         default=None,
         description="Online kNN evaluation settings. None disables the kNN callback",
+    )
+    online_evaluator: OnlineEvaluatorConfig | None = Field(
+        default=None,
+        description="Online linear evaluation settings. None disables the online evaluator callback",
     )

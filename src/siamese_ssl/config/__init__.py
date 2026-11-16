@@ -3,6 +3,7 @@ from .base import (
     DataConfig,
     KNNConfig,
     LoggingConfig,
+    OnlineEvaluatorConfig,
     OptimizerConfig,
     RunConfig,
     SchedulerConfig,

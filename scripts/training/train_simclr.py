@@ -1,5 +1,6 @@
 import lightning as L
-from torch.utils.data import default_collate
+import torch
+from torch.utils.data import DataLoader, default_collate
 
 from siamese_ssl.callbacks import (
     FinalMetricsCallback,
@@ -8,8 +9,9 @@ from siamese_ssl.callbacks import (
     ModuleSummaryCallback,
     RichModelSummaryCallback,
     RichProgressBarCallback,
+    SSLOnlineEvaluator,
 )
-from siamese_ssl.config import DataConfig, KNNConfig, SSLRunConfig, TrainerConfig
+from siamese_ssl.config import DataConfig, KNNConfig, OnlineEvaluatorConfig, SSLRunConfig, TrainerConfig
 from siamese_ssl.consts import NOW
 from siamese_ssl.data import (
     CIFAR10Dataset,
@@ -41,6 +43,7 @@ if __name__ == "__main__":
         ),
         trainer=TrainerConfig(max_epochs=EPOCHS),
         knn=KNNConfig(k=200, temperature=0.1),
+        online_evaluator=OnlineEvaluatorConfig(lr=1e-4, weight_decay=0.0),
     )
     run_name_suffix = f"_{config.run_name_suffix}" if config.run_name_suffix else ""
     run_dirpath = config.run_dirpath / f"{NOW}{run_name_suffix}"
@@ -110,41 +113,62 @@ if __name__ == "__main__":
         loggers.append(L.pytorch.loggers.CSVLogger(save_dir=run_dirpath, name="csv", version=""))
 
     callbacks = []
-    if config.knn is not None:
-        knn_bank_ds = CIFAR10Dataset(
-            split=config.data.train_split,
-            transform=EvalTransform(),
-            seed=config.seed,
-            holdout_fraction=config.data.holdout_fraction,
-        )
-        knn_query_ds = CIFAR10Dataset(
+    if config.knn is not None or config.online_evaluator is not None:
+        eval_ds = CIFAR10Dataset(
             split=config.data.val_split,
             transform=EvalTransform(),
             seed=config.seed,
             holdout_fraction=config.data.holdout_fraction,
         )
-        logger.info("Preparing kNN data: training subset for the bank, validation source split for queries")
-        knn_datamodule = DataModule(
-            train_ds=knn_bank_ds,
-            val_ds=knn_query_ds,
-            test_ds=None,
+        eval_dataloader = DataLoader(
+            eval_ds,
             batch_size=config.data.batch_size,
             num_workers=config.data.num_workers,
             persistent_workers=config.data.persistent_workers,
             pin_memory=config.data.pin_memory,
             drop_last=False,
             shuffle=False,
-            seed=config.seed,
+            generator=torch.Generator().manual_seed(config.seed),
         )
-        callbacks.append(
-            KNNOnlineEvaluator(
-                bank_dataloader=knn_datamodule.get_train_dataloader(),
-                query_dataloader=knn_datamodule.get_val_dataloader(),
-                num_classes=knn_bank_ds.num_classes,
-                k=config.knn.k,
-                temperature=config.knn.temperature,
+        logger.info(f"Evaluation dataset: {eval_ds.name}, {len(eval_ds)} images, transform={eval_ds.transform}")
+
+        if config.knn is not None:
+            knn_bank_ds = CIFAR10Dataset(
+                split=config.data.train_split,
+                transform=EvalTransform(),
+                seed=config.seed,
+                holdout_fraction=config.data.holdout_fraction,
             )
-        )
+            knn_bank_dataloader = DataLoader(
+                knn_bank_ds,
+                batch_size=config.data.batch_size,
+                num_workers=config.data.num_workers,
+                persistent_workers=config.data.persistent_workers,
+                pin_memory=config.data.pin_memory,
+                drop_last=False,
+                shuffle=False,
+                generator=torch.Generator().manual_seed(config.seed),
+            )
+            logger.info(f"kNN bank dataset: {knn_bank_ds.name}, {len(knn_bank_ds)} images")
+            callbacks.append(
+                KNNOnlineEvaluator(
+                    bank_dataloader=knn_bank_dataloader,
+                    query_dataloader=eval_dataloader,
+                    num_classes=knn_bank_ds.num_classes,
+                    k=config.knn.k,
+                    temperature=config.knn.temperature,
+                )
+            )
+
+        if config.online_evaluator is not None:
+            callbacks.append(
+                SSLOnlineEvaluator(
+                    val_dataloader=eval_dataloader,
+                    num_classes=eval_ds.num_classes,
+                    lr=config.online_evaluator.lr,
+                    weight_decay=config.online_evaluator.weight_decay,
+                )
+            )
     if loggers:
         callbacks.append(L.pytorch.callbacks.LearningRateMonitor("epoch"))
     callbacks.extend(

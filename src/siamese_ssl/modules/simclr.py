@@ -48,7 +48,7 @@ class SimCLRLightningModule(L.LightningModule):
         )
 
     @property
-    def name(self):
+    def name(self) -> str:
         return self.__class__.__name__
 
     def forward(self, x: Tensor) -> tuple[Tensor, Tensor]:
@@ -82,7 +82,7 @@ class SimCLRLightningModule(L.LightningModule):
         }
         return config
 
-    def _common_step(self, batch, mode="train"):
+    def _common_step(self, batch, mode="train") -> dict[str, Tensor]:
         (view1, view2), labels = batch
         h1, z1 = self.forward(view1)
         h2, z2 = self.forward(view2)
@@ -97,14 +97,24 @@ class SimCLRLightningModule(L.LightningModule):
 
         self.log(f"{mode}_loss", loss, prog_bar=True, on_epoch=True)
         self.log(f"{mode}_contrastive_acc", contrastive_acc, prog_bar=True, on_epoch=True)
-        return loss
+        output = {"loss": loss}
+        if mode == "train":
+            output.update(
+                {
+                    "features": torch.cat((h1.detach(), h2.detach()), dim=0),
+                    "labels": labels.repeat(2),
+                }
+            )
+        return output
 
-    def training_step(self, batch, batch_idx):
-        loss = self._common_step(batch, mode="train")
-        return loss
+    def training_step(self, batch, batch_idx) -> dict[str, Tensor]:
+        output = self._common_step(batch, mode="train")
+        return output
 
-    def validation_step(self, batch, batch_idx):
-        self._common_step(batch, mode="val")
+    def validation_step(self, batch, batch_idx) -> dict[str, Tensor]:
+        output = self._common_step(batch, mode="val")
+        return output
 
-    def test_step(self, batch, batch_idx):
-        self._common_step(batch, mode="test")
+    def test_step(self, batch, batch_idx) -> dict[str, Tensor]:
+        output = self._common_step(batch, mode="test")
+        return output
