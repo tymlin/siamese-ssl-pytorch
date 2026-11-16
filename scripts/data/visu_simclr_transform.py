@@ -11,7 +11,7 @@ NUM_IMAGES: int = 10
 
 if __name__ == "__main__":
     seed_everything(SEED)
-    transform = SimCLRTransform()
+    transform = SimCLRTransform(normalize=False)
     dataset = CIFAR10Dataset(split=SPLIT, transform=transform, seed=SEED)
 
     fig, axes = plt.subplots(3, NUM_IMAGES, figsize=(3 * NUM_IMAGES, 9), squeeze=False)

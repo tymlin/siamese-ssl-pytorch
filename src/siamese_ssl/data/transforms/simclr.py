@@ -3,13 +3,15 @@ from PIL import Image
 from torch import Tensor
 from torchvision.transforms import InterpolationMode, v2
 
+from siamese_ssl.data.transforms.constants import CIFAR10_MEAN, CIFAR10_STD
 from siamese_ssl.data.transforms.two_views import TwoViewsTransform
 
 
 class SimCLRViewTransform:
-    """Create one SimCLR view using the official CIFAR augmentation settings by default.
+    """Create one SimCLR view with CIFAR-10 augmentation settings.
 
-    Returns a float32 image in [0, 1], without mean/std normalization.
+    Returns a float32 image with CIFAR-10 mean/std normalization enabled by default.
+    Without normalization, values are in [0, 1].
     Reference: https://github.com/google-research/simclr#pretraining
     """
 
@@ -18,6 +20,7 @@ class SimCLRViewTransform:
         image_size: tuple[int, int] = (32, 32),
         jitter_strength: float = 0.5,
         gaussian_blur: bool = False,
+        normalize: bool = True,
     ) -> None:
         color_jitter = v2.ColorJitter(
             brightness=0.8 * jitter_strength,
@@ -46,6 +49,8 @@ class SimCLRViewTransform:
             steps.append(v2.RandomApply([v2.GaussianBlur(kernel_size, sigma=(0.1, 2.0))], p=0.5))
 
         steps.append(v2.ToDtype(torch.float32, scale=True))
+        if normalize:
+            steps.append(v2.Normalize(mean=CIFAR10_MEAN, std=CIFAR10_STD))
         self.transform = v2.Compose(steps)
 
     def __call__(self, image: Image.Image | Tensor) -> Tensor:
@@ -63,10 +68,12 @@ class SimCLRTransform(TwoViewsTransform):
         image_size: tuple[int, int] = (32, 32),
         jitter_strength: float = 0.5,
         gaussian_blur: bool = False,
+        normalize: bool = True,
     ) -> None:
         view_transform = SimCLRViewTransform(
             image_size=image_size,
             jitter_strength=jitter_strength,
             gaussian_blur=gaussian_blur,
+            normalize=normalize,
         )
         super().__init__(transform=view_transform)

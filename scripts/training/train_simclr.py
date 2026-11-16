@@ -3,17 +3,19 @@ from torch.utils.data import default_collate
 
 from siamese_ssl.callbacks import (
     FinalMetricsCallback,
+    KNNOnlineEvaluator,
     MetricsPlotCallback,
     ModuleSummaryCallback,
     RichModelSummaryCallback,
     RichProgressBarCallback,
 )
-from siamese_ssl.config import DataConfig, RunConfig, TrainerConfig
+from siamese_ssl.config import DataConfig, KNNConfig, SSLRunConfig, TrainerConfig
 from siamese_ssl.consts import NOW
 from siamese_ssl.data import (
     CIFAR10Dataset,
     DataModule,
     DatasetSplit,
+    EvalTransform,
     SimCLRTransform,
 )
 from siamese_ssl.loggers import configure_logger, logger
@@ -27,7 +29,7 @@ BATCH_SIZE = 128
 HOLDOUT_FRACTION = 0.1
 
 if __name__ == "__main__":
-    config = RunConfig(
+    config = SSLRunConfig(
         run_name_suffix=f"simclr_resnet50_adamw_hfrac-{HOLDOUT_FRACTION}_e-{EPOCHS}",
         data=DataConfig(
             batch_size=BATCH_SIZE,
@@ -38,6 +40,7 @@ if __name__ == "__main__":
             test_split=None,
         ),
         trainer=TrainerConfig(max_epochs=EPOCHS),
+        knn=KNNConfig(k=200, temperature=0.1),
     )
     run_name_suffix = f"_{config.run_name_suffix}" if config.run_name_suffix else ""
     run_dirpath = config.run_dirpath / f"{NOW}{run_name_suffix}"
@@ -107,6 +110,41 @@ if __name__ == "__main__":
         loggers.append(L.pytorch.loggers.CSVLogger(save_dir=run_dirpath, name="csv", version=""))
 
     callbacks = []
+    if config.knn is not None:
+        knn_bank_ds = CIFAR10Dataset(
+            split=config.data.train_split,
+            transform=EvalTransform(),
+            seed=config.seed,
+            holdout_fraction=config.data.holdout_fraction,
+        )
+        knn_query_ds = CIFAR10Dataset(
+            split=config.data.val_split,
+            transform=EvalTransform(),
+            seed=config.seed,
+            holdout_fraction=config.data.holdout_fraction,
+        )
+        logger.info("Preparing kNN data: training subset for the bank, validation source split for queries")
+        knn_datamodule = DataModule(
+            train_ds=knn_bank_ds,
+            val_ds=knn_query_ds,
+            test_ds=None,
+            batch_size=config.data.batch_size,
+            num_workers=config.data.num_workers,
+            persistent_workers=config.data.persistent_workers,
+            pin_memory=config.data.pin_memory,
+            drop_last=False,
+            shuffle=False,
+            seed=config.seed,
+        )
+        callbacks.append(
+            KNNOnlineEvaluator(
+                bank_dataloader=knn_datamodule.get_train_dataloader(),
+                query_dataloader=knn_datamodule.get_val_dataloader(),
+                num_classes=knn_bank_ds.num_classes,
+                k=config.knn.k,
+                temperature=config.knn.temperature,
+            )
+        )
     if loggers:
         callbacks.append(L.pytorch.callbacks.LearningRateMonitor("epoch"))
     callbacks.extend(

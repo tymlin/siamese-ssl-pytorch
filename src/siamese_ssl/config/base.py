@@ -97,6 +97,19 @@ class DataConfig(BaseConfig):
         return self
 
 
+class KNNConfig(BaseConfig):
+    k: int = Field(
+        default=200,
+        ge=1,
+        description="Number of nearest neighbors used for weighted kNN evaluation.",
+    )
+    temperature: float = Field(
+        default=0.1,
+        gt=0,
+        description="Temperature for kNN voting weights, independent of the SSL loss temperature.",
+    )
+
+
 class OptimizerConfig(BaseConfig):
     name: OptimizerType = Field(
         default=OptimizerType.ADAMW,
@@ -232,4 +245,11 @@ class RunConfig(BaseConfig):
     logging: LoggingConfig = Field(
         default_factory=LoggingConfig,
         description="Enable or disable CSV and TensorBoard metric logging.",
+    )
+
+
+class SSLRunConfig(RunConfig):
+    knn: KNNConfig | None = Field(
+        default=None,
+        description="Online kNN evaluation settings. None disables the kNN callback",
     )
