@@ -7,6 +7,7 @@ from siamese_ssl.consts import RUNS_DIRPATH
 from siamese_ssl.data.types import DatasetSplit
 from siamese_ssl.loggers import logger
 from siamese_ssl.modules.types import Accelerator, DeviceSelection, OptimizerType, Precision
+from siamese_ssl.visualization.types import ProjectionMethod
 
 
 class BaseConfig(BaseModel):
@@ -120,6 +121,22 @@ class OnlineEvaluatorConfig(BaseConfig):
         default=0.0,
         ge=0,
         description="Weight decay for the online linear head",
+    )
+
+
+class RepresentationPlotConfig(BaseConfig):
+    projection_method: ProjectionMethod = Field(
+        default=ProjectionMethod.UMAP,
+        description="Algorithm used to project encoder representations to two dimensions.",
+    )
+    every_n_epochs: int = Field(
+        default=1,
+        ge=1,
+        description="Number of completed epochs between representation plots.",
+    )
+    num_samples: Annotated[int, Field(ge=4)] | None = Field(
+        default=None,
+        description="Maximum number of fixed samples selected using the run seed. None uses the entire dataset.",
     )
 
 
@@ -269,4 +286,8 @@ class SSLRunConfig(RunConfig):
     online_evaluator: OnlineEvaluatorConfig | None = Field(
         default=None,
         description="Online linear evaluation settings. None disables the online evaluator callback",
+    )
+    representation_plot: RepresentationPlotConfig | None = Field(
+        default=None,
+        description="Encoder representation visualization settings. None disables the plotting callback.",
     )

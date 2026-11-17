@@ -1,14 +1,15 @@
 import textwrap
 from inspect import signature
 
-from lightning.pytorch.callbacks import Callback, RichModelSummary
+import lightning as L
+from lightning.pytorch.callbacks import RichModelSummary
 from rich import get_console
 from rich.text import Text
 
 from siamese_ssl.loggers import logger
 
 
-class ModuleSummaryCallback(Callback):
+class ModuleSummaryCallback(L.Callback):
     def on_train_start(self, trainer, pl_module):
         if not trainer.is_global_zero:
             return

@@ -28,7 +28,7 @@ BATCH_SIZE = 128
 
 if __name__ == "__main__":
     config = RunConfig(
-        run_name_suffix="resnet50_adamw_e-100",
+        run_name_suffix=f"resnet50_adamw_e-{EPOCHS}",
         data=DataConfig(
             batch_size=BATCH_SIZE,
             holdout_fraction=0.0,

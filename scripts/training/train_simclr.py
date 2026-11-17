@@ -6,11 +6,19 @@ from siamese_ssl.callbacks import (
     KNNOnlineEvaluator,
     MetricsPlotCallback,
     ModuleSummaryCallback,
+    RepresentationPlotCallback,
     RichModelSummaryCallback,
     RichProgressBarCallback,
     SSLOnlineEvaluator,
 )
-from siamese_ssl.config import DataConfig, KNNConfig, OnlineEvaluatorConfig, SSLRunConfig, TrainerConfig
+from siamese_ssl.config import (
+    DataConfig,
+    KNNConfig,
+    OnlineEvaluatorConfig,
+    RepresentationPlotConfig,
+    SSLRunConfig,
+    TrainerConfig,
+)
 from siamese_ssl.consts import NOW
 from siamese_ssl.data import (
     CIFAR10Dataset,
@@ -24,8 +32,9 @@ from siamese_ssl.models import SimCLRResNet50
 from siamese_ssl.modules import SimCLRLightningModule
 from siamese_ssl.utils.files import save_json
 from siamese_ssl.utils.torch_utils import seed_everything
+from siamese_ssl.visualization import ProjectionMethod
 
-EPOCHS = 100
+EPOCHS = 300
 BATCH_SIZE = 128
 HOLDOUT_FRACTION = 0.1
 
@@ -43,6 +52,11 @@ if __name__ == "__main__":
         trainer=TrainerConfig(max_epochs=EPOCHS),
         knn=KNNConfig(k=200, temperature=0.1),
         online_evaluator=OnlineEvaluatorConfig(lr=1e-4, weight_decay=0.0),
+        representation_plot=RepresentationPlotConfig(
+            projection_method=ProjectionMethod.UMAP,
+            every_n_epochs=1,
+            num_samples=None,
+        ),
     )
     run_name_suffix = f"_{config.run_name_suffix}" if config.run_name_suffix else ""
     run_dirpath = config.run_dirpath / f"{NOW}{run_name_suffix}"
@@ -112,7 +126,7 @@ if __name__ == "__main__":
         loggers.append(L.pytorch.loggers.CSVLogger(save_dir=run_dirpath, name="csv", version=""))
 
     callbacks = []
-    if config.knn is not None or config.online_evaluator is not None:
+    if config.knn is not None or config.online_evaluator is not None or config.representation_plot is not None:
         eval_ds = CIFAR10Dataset(
             split=config.data.val_split,
             transform=EvalTransform(),
@@ -159,6 +173,17 @@ if __name__ == "__main__":
                     num_classes=eval_ds.num_classes,
                     lr=config.online_evaluator.lr,
                     weight_decay=config.online_evaluator.weight_decay,
+                )
+            )
+        if config.representation_plot is not None:
+            callbacks.append(
+                RepresentationPlotCallback(
+                    val_dataloader=eval_datamodule.get_val_dataloader(),
+                    class_names=eval_ds.classes_int2str,
+                    projection_method=config.representation_plot.projection_method,
+                    every_n_epochs=config.representation_plot.every_n_epochs,
+                    num_samples=config.representation_plot.num_samples,
+                    seed=config.seed,
                 )
             )
     if loggers:

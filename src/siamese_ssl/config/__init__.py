@@ -5,6 +5,7 @@ from .base import (
     LoggingConfig,
     OnlineEvaluatorConfig,
     OptimizerConfig,
+    RepresentationPlotConfig,
     RunConfig,
     SchedulerConfig,
     SSLRunConfig,

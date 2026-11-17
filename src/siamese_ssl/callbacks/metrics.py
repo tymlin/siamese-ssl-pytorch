@@ -1,14 +1,14 @@
 import csv
 from pathlib import Path
 
-from lightning.pytorch.callbacks import Callback
+import lightning as L
 from lightning.pytorch.loggers import CSVLogger
 
 from siamese_ssl.loggers import logger
 from siamese_ssl.visualization import plot_metric
 
 
-class FinalMetricsCallback(Callback):
+class FinalMetricsCallback(L.Callback):
     def on_train_end(self, trainer, pl_module):
         if not trainer.is_global_zero:
             return
@@ -38,7 +38,7 @@ class FinalMetricsCallback(Callback):
         logger.info(f"Final test metrics:\n{summary}")
 
 
-class MetricsPlotCallback(Callback):
+class MetricsPlotCallback(L.Callback):
     def on_train_epoch_start(self, trainer, pl_module):
         if trainer.current_epoch > 0:
             self._plot_metrics(trainer)
