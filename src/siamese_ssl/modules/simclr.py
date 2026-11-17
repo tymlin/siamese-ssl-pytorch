@@ -67,7 +67,7 @@ class SimCLRLightningModule(L.LightningModule):
             optimizer,
             max_lr=self.optimizer_config.lr,
             total_steps=self.trainer.estimated_stepping_batches,
-            pct_start=0.05,
+            pct_start=0.02,
             anneal_strategy="cos",
             cycle_momentum=False,
             final_div_factor=2,

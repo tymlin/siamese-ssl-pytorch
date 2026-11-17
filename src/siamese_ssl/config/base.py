@@ -146,12 +146,12 @@ class OptimizerConfig(BaseConfig):
         description="Optimizer used to update model parameters: AdamW or Adam.",
     )
     lr: float = Field(
-        default=5e-4,
+        default=1e-3,
         gt=0,
         description="Learning rate used by the optimizer.",
     )
     weight_decay: float = Field(
-        default=0.001,
+        default=1e-2,
         ge=0,
         description="Weight decay coefficient used by the optimizer.",
     )

@@ -28,13 +28,13 @@ from siamese_ssl.data import (
     SimCLRTransform,
 )
 from siamese_ssl.loggers import configure_logger, logger
-from siamese_ssl.models import SimCLRResNet50
+from siamese_ssl.models import SimCLRResNet18, SimCLRResNet50
 from siamese_ssl.modules import SimCLRLightningModule
 from siamese_ssl.utils.files import save_json
 from siamese_ssl.utils.torch_utils import seed_everything
 from siamese_ssl.visualization import ProjectionMethod
 
-EPOCHS = 300
+EPOCHS = 500
 BATCH_SIZE = 128
 HOLDOUT_FRACTION = 0.1
 
@@ -45,8 +45,7 @@ if __name__ == "__main__":
             batch_size=BATCH_SIZE,
             image_size=(32, 32),
             holdout_fraction=HOLDOUT_FRACTION,
-            # Reserve the training holdout for fine-tuning, use test for validation
-            val_split=DatasetSplit.TEST,
+            val_split=DatasetSplit.TEST,  # reserve the training holdout for fine-tuning, use test for validation
             test_split=None,
         ),
         trainer=TrainerConfig(max_epochs=EPOCHS),

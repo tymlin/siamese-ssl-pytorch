@@ -31,7 +31,6 @@ if __name__ == "__main__":
         run_name_suffix=f"resnet50_adamw_e-{EPOCHS}",
         data=DataConfig(
             batch_size=BATCH_SIZE,
-            holdout_fraction=0.0,
             val_split=DatasetSplit.TEST,
         ),
         trainer=TrainerConfig(max_epochs=EPOCHS),
