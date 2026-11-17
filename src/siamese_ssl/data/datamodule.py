@@ -11,9 +11,9 @@ from siamese_ssl.loggers import logger
 class DataModule:
     def __init__(
         self,
-        train_ds: ImageDataset,
-        val_ds: ImageDataset,
-        test_ds: ImageDataset | None,
+        train_ds: ImageDataset | None = None,
+        val_ds: ImageDataset | None = None,
+        test_ds: ImageDataset | None = None,
         inverse_transform: Compose | None = None,
         batch_size: int = 32,
         num_workers: int = 8,
@@ -38,6 +38,8 @@ class DataModule:
         self.shuffle = shuffle
         self.seed = seed
         self.train_generator = torch.Generator().manual_seed(seed)
+        self.val_generator = torch.Generator().manual_seed(seed)
+        self.test_generator = torch.Generator().manual_seed(seed)
 
         self.total_batches = {}
         self.train_dataloader = None
@@ -54,10 +56,10 @@ class DataModule:
         self._log_info()
 
     def setup_dataloaders(self) -> None:
+        self.total_batches.clear()
         self.train_dataloader = self._build_dataloader(DatasetSplit.TRAIN)
         self.val_dataloader = self._build_dataloader(DatasetSplit.VALIDATION)
-        if self.test_ds is not None:
-            self.test_dataloader = self._build_dataloader(DatasetSplit.TEST)
+        self.test_dataloader = self._build_dataloader(DatasetSplit.TEST)
 
     def get_dataset(self, split: DatasetSplit) -> ImageDataset | None:
         if split == DatasetSplit.TRAIN:
@@ -85,44 +87,29 @@ class DataModule:
             logger.error(msg)
             raise ValueError(msg)
 
-    def get_train_dataloader(self) -> torch.utils.data.DataLoader:
-        if self.train_dataloader is None:
-            msg = "Training dataloader is not initialized. " "Call `setup_dataloaders()` first."
-            logger.error(msg)
-            raise RuntimeError(msg)
-
+    def get_train_dataloader(self) -> torch.utils.data.DataLoader | None:
         return self.train_dataloader
 
-    def get_val_dataloader(self) -> torch.utils.data.DataLoader:
-        if self.val_dataloader is None:
-            msg = "Validation dataloader is not initialized. " "Call `setup_dataloaders()` first."
-            logger.error(msg)
-            raise RuntimeError(msg)
-
+    def get_val_dataloader(self) -> torch.utils.data.DataLoader | None:
         return self.val_dataloader
 
     def get_test_dataloader(self) -> torch.utils.data.DataLoader | None:
-        if self.test_ds is None:
-            return None
-
-        if self.test_dataloader is None:
-            msg = "Test dataloader is not initialized. " "Call `setup_dataloaders()` first."
-            logger.error(msg)
-            raise RuntimeError(msg)
-
         return self.test_dataloader
 
-    def _build_dataloader(self, split: DatasetSplit) -> torch.utils.data.DataLoader:
+    def _build_dataloader(self, split: DatasetSplit) -> torch.utils.data.DataLoader | None:
         shuffle = split == DatasetSplit.TRAIN and self.shuffle  # shuffle only for train
         drop_last = self.drop_last if split == DatasetSplit.TRAIN else False  # don't drop last for val/test
 
         dataset = self.get_dataset(split)
         if dataset is None:
-            msg = f"Dataset for {split} split is None"
-            logger.error(msg)
-            raise ValueError(msg)
+            return None
 
         collate_fn = self.collate_fns[split]
+        generators = {
+            DatasetSplit.TRAIN: self.train_generator,
+            DatasetSplit.VALIDATION: self.val_generator,
+            DatasetSplit.TEST: self.test_generator,
+        }
         dataloader = torch.utils.data.DataLoader(
             dataset,
             batch_size=self.batch_size,
@@ -132,7 +119,7 @@ class DataModule:
             persistent_workers=self.persistent_workers,
             pin_memory=self.pin_memory,
             collate_fn=collate_fn,
-            generator=(self.train_generator if split == DatasetSplit.TRAIN else None),
+            generator=generators[split],
         )
 
         self.total_batches[split] = len(dataloader)
@@ -167,9 +154,13 @@ class DataModule:
     def state_dict(self) -> dict:
         state = {
             "train_generator_state": self.train_generator.get_state(),
+            "val_generator_state": self.val_generator.get_state(),
+            "test_generator_state": self.test_generator.get_state(),
         }
         return state
 
     def load_state_dict(self, state_dict: dict) -> None:
         self.train_generator.set_state(state_dict["train_generator_state"])
+        self.val_generator.set_state(state_dict["val_generator_state"])
+        self.test_generator.set_state(state_dict["test_generator_state"])
         logger.info("Loaded datamodule state dict")

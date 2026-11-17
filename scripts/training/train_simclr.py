@@ -1,6 +1,5 @@
 import lightning as L
-import torch
-from torch.utils.data import DataLoader, default_collate
+from torch.utils.data import default_collate
 
 from siamese_ssl.callbacks import (
     FinalMetricsCallback,
@@ -120,18 +119,7 @@ if __name__ == "__main__":
             seed=config.seed,
             holdout_fraction=config.data.holdout_fraction,
         )
-        eval_dataloader = DataLoader(
-            eval_ds,
-            batch_size=config.data.batch_size,
-            num_workers=config.data.num_workers,
-            persistent_workers=config.data.persistent_workers,
-            pin_memory=config.data.pin_memory,
-            drop_last=False,
-            shuffle=False,
-            generator=torch.Generator().manual_seed(config.seed),
-        )
-        logger.info(f"Evaluation dataset: {eval_ds.name}, {len(eval_ds)} images, transform={eval_ds.transform}")
-
+        knn_bank_ds = None
         if config.knn is not None:
             knn_bank_ds = CIFAR10Dataset(
                 split=config.data.train_split,
@@ -139,21 +127,25 @@ if __name__ == "__main__":
                 seed=config.seed,
                 holdout_fraction=config.data.holdout_fraction,
             )
-            knn_bank_dataloader = DataLoader(
-                knn_bank_ds,
-                batch_size=config.data.batch_size,
-                num_workers=config.data.num_workers,
-                persistent_workers=config.data.persistent_workers,
-                pin_memory=config.data.pin_memory,
-                drop_last=False,
-                shuffle=False,
-                generator=torch.Generator().manual_seed(config.seed),
-            )
-            logger.info(f"kNN bank dataset: {knn_bank_ds.name}, {len(knn_bank_ds)} images")
+
+        eval_datamodule = DataModule(
+            train_ds=knn_bank_ds,
+            val_ds=eval_ds,
+            test_ds=None,
+            batch_size=config.data.batch_size,
+            num_workers=config.data.num_workers,
+            persistent_workers=config.data.persistent_workers,
+            pin_memory=config.data.pin_memory,
+            drop_last=False,
+            shuffle=False,
+            seed=config.seed,
+        )
+
+        if config.knn is not None:
             callbacks.append(
                 KNNOnlineEvaluator(
-                    bank_dataloader=knn_bank_dataloader,
-                    query_dataloader=eval_dataloader,
+                    bank_dataloader=eval_datamodule.get_train_dataloader(),
+                    query_dataloader=eval_datamodule.get_val_dataloader(),
                     num_classes=knn_bank_ds.num_classes,
                     k=config.knn.k,
                     temperature=config.knn.temperature,
@@ -163,7 +155,7 @@ if __name__ == "__main__":
         if config.online_evaluator is not None:
             callbacks.append(
                 SSLOnlineEvaluator(
-                    val_dataloader=eval_dataloader,
+                    val_dataloader=eval_datamodule.get_val_dataloader(),
                     num_classes=eval_ds.num_classes,
                     lr=config.online_evaluator.lr,
                     weight_decay=config.online_evaluator.weight_decay,
