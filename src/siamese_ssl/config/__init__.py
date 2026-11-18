@@ -6,8 +6,8 @@ from .base import (
     OnlineEvaluatorConfig,
     OptimizerConfig,
     RepresentationPlotConfig,
-    RunConfig,
     SchedulerConfig,
-    SSLRunConfig,
+    SSLTrainingConfig,
     TrainerConfig,
+    TrainingConfig,
 )

@@ -8,7 +8,7 @@ from siamese_ssl.callbacks import (
     RichModelSummaryCallback,
     RichProgressBarCallback,
 )
-from siamese_ssl.config import DataConfig, RunConfig, TrainerConfig
+from siamese_ssl.config import DataConfig, TrainerConfig, TrainingConfig
 from siamese_ssl.consts import NOW
 from siamese_ssl.data import (
     CIFAR10Dataset,
@@ -27,8 +27,8 @@ EPOCHS = 100
 BATCH_SIZE = 128
 
 if __name__ == "__main__":
-    config = RunConfig(
-        run_name_suffix=f"resnet50_adamw_e-{EPOCHS}",
+    config = TrainingConfig(
+        run_name_suffix=f"resnet18_adamw_e-{EPOCHS}",
         data=DataConfig(
             batch_size=BATCH_SIZE,
             val_split=DatasetSplit.TEST,
@@ -138,7 +138,12 @@ if __name__ == "__main__":
         ]
     )
 
-    model = ResNet50CIFAR(num_classes=train_ds.num_classes)
+    model = ResNet18CIFAR(num_classes=train_ds.num_classes)
+    module = SupervisedClassifierLightningModule(
+        model=model,
+        optimizer_config=config.optimizer,
+        scheduler_config=config.scheduler,
+    )
 
     trainer = L.Trainer(
         default_root_dir=run_dirpath,
@@ -148,11 +153,6 @@ if __name__ == "__main__":
     )
     logger.info(f"Using device: `{trainer.strategy.root_device}`")
 
-    module = SupervisedClassifierLightningModule(
-        model=model,
-        optimizer_config=config.optimizer,
-        scheduler_config=config.scheduler,
-    )
     logger.info(f"Starting training for module `{module.name}` with model `{module.model.name}`")
     trainer.fit(
         module,

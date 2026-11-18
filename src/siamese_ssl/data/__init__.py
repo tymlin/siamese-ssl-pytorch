@@ -8,6 +8,7 @@ from siamese_ssl.data.transforms import (
     CIFAR10_STD,
     BasicTransform,
     EvalTransform,
+    EvalTransformLightly,
     SimCLRTransform,
     SimCLRViewTransform,
     StandardTransform,
@@ -26,6 +27,7 @@ __all__ = [
     "SimCLRViewTransform",
     "StandardTransform",
     "EvalTransform",
+    "EvalTransformLightly",
     "CIFAR10_MEAN",
     "CIFAR10_STD",
 ]

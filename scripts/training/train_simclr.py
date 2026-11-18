@@ -13,10 +13,7 @@ from siamese_ssl.callbacks import (
 )
 from siamese_ssl.config import (
     DataConfig,
-    KNNConfig,
-    OnlineEvaluatorConfig,
-    RepresentationPlotConfig,
-    SSLRunConfig,
+    SSLTrainingConfig,
     TrainerConfig,
 )
 from siamese_ssl.consts import NOW
@@ -32,15 +29,14 @@ from siamese_ssl.models import SimCLRResNet18, SimCLRResNet50
 from siamese_ssl.modules import SimCLRLightningModule
 from siamese_ssl.utils.files import save_json
 from siamese_ssl.utils.torch_utils import seed_everything
-from siamese_ssl.visualization import ProjectionMethod
 
 EPOCHS = 500
 BATCH_SIZE = 128
 HOLDOUT_FRACTION = 0.1
 
 if __name__ == "__main__":
-    config = SSLRunConfig(
-        run_name_suffix=f"simclr_resnet50_adamw_hfrac-{HOLDOUT_FRACTION}_e-{EPOCHS}",
+    config = SSLTrainingConfig(
+        run_name_suffix=f"simclr_resnet18_adamw_hfrac-{HOLDOUT_FRACTION}_e-{EPOCHS}",
         data=DataConfig(
             batch_size=BATCH_SIZE,
             image_size=(32, 32),
@@ -49,13 +45,6 @@ if __name__ == "__main__":
             test_split=None,
         ),
         trainer=TrainerConfig(max_epochs=EPOCHS),
-        knn=KNNConfig(k=200, temperature=0.1),
-        online_evaluator=OnlineEvaluatorConfig(lr=1e-4, weight_decay=0.0),
-        representation_plot=RepresentationPlotConfig(
-            projection_method=ProjectionMethod.UMAP,
-            every_n_epochs=1,
-            num_samples=None,
-        ),
     )
     run_name_suffix = f"_{config.run_name_suffix}" if config.run_name_suffix else ""
     run_dirpath = config.run_dirpath / f"{NOW}{run_name_suffix}"
@@ -126,9 +115,10 @@ if __name__ == "__main__":
 
     callbacks = []
     if config.knn is not None or config.online_evaluator is not None or config.representation_plot is not None:
+        eval_transform = EvalTransform()
         eval_ds = CIFAR10Dataset(
             split=config.data.val_split,
-            transform=EvalTransform(),
+            transform=eval_transform,
             seed=config.seed,
             holdout_fraction=config.data.holdout_fraction,
         )
@@ -136,7 +126,7 @@ if __name__ == "__main__":
         if config.knn is not None:
             knn_bank_ds = CIFAR10Dataset(
                 split=config.data.train_split,
-                transform=EvalTransform(),
+                transform=eval_transform,
                 seed=config.seed,
                 holdout_fraction=config.data.holdout_fraction,
             )
@@ -170,8 +160,8 @@ if __name__ == "__main__":
                 SSLOnlineEvaluator(
                     val_dataloader=eval_datamodule.get_val_dataloader(),
                     num_classes=eval_ds.num_classes,
-                    lr=config.online_evaluator.lr,
-                    weight_decay=config.online_evaluator.weight_decay,
+                    lr=config.online_evaluator.optimizer.lr,
+                    weight_decay=config.online_evaluator.optimizer.weight_decay,
                 )
             )
         if config.representation_plot is not None:
@@ -220,7 +210,12 @@ if __name__ == "__main__":
         ]
     )
 
-    model = SimCLRResNet50()
+    model = SimCLRResNet18()
+    module = SimCLRLightningModule(
+        model=model,
+        optimizer_config=config.optimizer,
+        scheduler_config=config.scheduler,
+    )
 
     trainer = L.Trainer(
         default_root_dir=run_dirpath,
@@ -230,11 +225,6 @@ if __name__ == "__main__":
     )
     logger.info(f"Using device: `{trainer.strategy.root_device}`")
 
-    module = SimCLRLightningModule(
-        model=model,
-        optimizer_config=config.optimizer,
-        scheduler_config=config.scheduler,
-    )
     logger.info(f"Starting training for module `{module.name}` with model `{module.model.name}`")
     trainer.fit(
         module,

@@ -19,8 +19,3 @@ class Precision(StrEnum):
     BFLOAT16 = "bf16-true"
     FLOAT16_MIXED = "16-mixed"
     BFLOAT16_MIXED = "bf16-mixed"
-
-
-class OptimizerType(StrEnum):
-    ADAMW = auto()
-    ADAM = auto()

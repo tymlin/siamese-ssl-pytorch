@@ -1,20 +1,14 @@
 from __future__ import annotations
 
-from typing import TYPE_CHECKING, Any
+from typing import Any
 
 import lightning as L
 import torch
 from torch import Tensor, nn
 from torchmetrics.functional.classification import multiclass_accuracy
 
+from siamese_ssl.config import OptimizerConfig, SchedulerConfig
 from siamese_ssl.models import BaseModel
-from siamese_ssl.modules.types import OptimizerType
-
-if TYPE_CHECKING:
-    from siamese_ssl.config import (
-        OptimizerConfig,
-        SchedulerConfig,
-    )
 
 
 class SupervisedClassifierLightningModule(L.LightningModule):
@@ -26,11 +20,6 @@ class SupervisedClassifierLightningModule(L.LightningModule):
         optimizer_config: OptimizerConfig | dict[str, Any],
         scheduler_config: SchedulerConfig | dict[str, Any],
     ) -> None:
-        from siamese_ssl.config import (
-            OptimizerConfig,
-            SchedulerConfig,
-        )
-
         super().__init__()
         self.model = model
         self.optimizer_config = OptimizerConfig.model_validate(optimizer_config)
@@ -54,12 +43,14 @@ class SupervisedClassifierLightningModule(L.LightningModule):
         return output
 
     def configure_optimizers(self):
-        optimizer_cls = {OptimizerType.ADAMW: torch.optim.AdamW, OptimizerType.ADAM: torch.optim.Adam}[
-            self.optimizer_config.name
-        ]
-        optimizer = optimizer_cls(self.parameters(), **self.optimizer_config.model_dump(exclude={"name"}))
+        optimizer = torch.optim.AdamW(
+            self.parameters(),
+            lr=self.optimizer_config.lr,
+            weight_decay=self.optimizer_config.weight_decay,
+        )
+        config: dict[str, Any] = {"optimizer": optimizer}
         if not self.scheduler_config.enabled:
-            return optimizer
+            return config
 
         lr_scheduler = torch.optim.lr_scheduler.OneCycleLR(
             optimizer,
@@ -71,13 +62,14 @@ class SupervisedClassifierLightningModule(L.LightningModule):
             final_div_factor=2,
         )
 
-        config = {
-            "optimizer": optimizer,
-            "lr_scheduler": {
-                "scheduler": lr_scheduler,
-                "interval": "step",
-            },
-        }
+        config.update(
+            {
+                "lr_scheduler": {
+                    "scheduler": lr_scheduler,
+                    "interval": "step",
+                },
+            }
+        )
         return config
 
     def _common_step(self, batch, mode="train") -> dict[str, Tensor]:

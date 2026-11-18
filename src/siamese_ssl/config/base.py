@@ -3,10 +3,10 @@ from typing import Annotated, Self
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
+from siamese_ssl.config.types import Accelerator, DeviceSelection, Precision
 from siamese_ssl.consts import RUNS_DIRPATH
 from siamese_ssl.data.types import DatasetSplit
 from siamese_ssl.loggers import logger
-from siamese_ssl.modules.types import Accelerator, DeviceSelection, OptimizerType, Precision
 from siamese_ssl.visualization.types import ProjectionMethod
 
 
@@ -111,19 +111,6 @@ class KNNConfig(BaseConfig):
     )
 
 
-class OnlineEvaluatorConfig(BaseConfig):
-    lr: float = Field(
-        default=1e-4,
-        gt=0,
-        description="Adam learning rate for the online linear head",
-    )
-    weight_decay: float = Field(
-        default=0.0,
-        ge=0,
-        description="Weight decay for the online linear head",
-    )
-
-
 class RepresentationPlotConfig(BaseConfig):
     projection_method: ProjectionMethod = Field(
         default=ProjectionMethod.UMAP,
@@ -141,10 +128,6 @@ class RepresentationPlotConfig(BaseConfig):
 
 
 class OptimizerConfig(BaseConfig):
-    name: OptimizerType = Field(
-        default=OptimizerType.ADAMW,
-        description="Optimizer used to update model parameters: AdamW or Adam.",
-    )
     lr: float = Field(
         default=1e-3,
         gt=0,
@@ -155,14 +138,16 @@ class OptimizerConfig(BaseConfig):
         ge=0,
         description="Weight decay coefficient used by the optimizer.",
     )
-    betas: tuple[Annotated[float, Field(ge=0, lt=1)], Annotated[float, Field(ge=0, lt=1)]] = Field(
-        default=(0.9, 0.999),
-        description="Exponential decay rates for the first and second moment estimates.",
+    momentum: Annotated[float, Field(ge=0, lt=1)] | None = Field(
+        default=None,
+        description="SGD momentum. None uses the optimizer default of zero. Unused by Adam optimizers.",
     )
-    eps: float = Field(
-        default=1e-8,
-        gt=0,
-        description="Small constant added to the optimizer denominator for numerical stability.",
+
+
+class OnlineEvaluatorConfig(BaseConfig):
+    optimizer: OptimizerConfig = Field(
+        default_factory=lambda: OptimizerConfig(lr=1e-4, weight_decay=0.0),
+        description="Optimizer hyperparameters for the online linear head.",
     )
 
 
@@ -238,7 +223,7 @@ class LoggingConfig(BaseConfig):
     )
 
 
-class RunConfig(BaseConfig):
+class TrainingConfig(BaseConfig):
     run_dirpath: Path = Field(
         default=RUNS_DIRPATH,
         description="Directory used to store run outputs.",
@@ -278,16 +263,24 @@ class RunConfig(BaseConfig):
     )
 
 
-class SSLRunConfig(RunConfig):
+class SSLTrainingConfig(TrainingConfig):
     knn: KNNConfig | None = Field(
-        default=None,
-        description="Online kNN evaluation settings. None disables the kNN callback",
+        default_factory=KNNConfig,
+        description="Online kNN evaluation settings. None disables kNN evaluation.",
     )
     online_evaluator: OnlineEvaluatorConfig | None = Field(
-        default=None,
-        description="Online linear evaluation settings. None disables the online evaluator callback",
+        default_factory=OnlineEvaluatorConfig,
+        description="Online linear evaluation settings. None disables online linear evaluation.",
     )
     representation_plot: RepresentationPlotConfig | None = Field(
-        default=None,
+        default_factory=RepresentationPlotConfig,
         description="Encoder representation visualization settings. None disables the plotting callback.",
     )
+
+    @model_validator(mode="after")
+    def validate_image_size(self) -> Self:
+        if self.data.image_size is None:
+            msg = "SSL training requires an explicit image_size for the random resized crop."
+            logger.error(msg)
+            raise ValueError(msg)
+        return self
