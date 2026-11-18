@@ -76,4 +76,4 @@ class SimCLRTransform(TwoViewsTransform):
             gaussian_blur=gaussian_blur,
             normalize=normalize,
         )
-        super().__init__(transform=view_transform)
+        super().__init__(view_1=view_transform)
