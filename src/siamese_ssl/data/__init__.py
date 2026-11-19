@@ -13,6 +13,8 @@ from siamese_ssl.data.transforms import (
     EvalTransformLightly,
     SimCLRTransform,
     SimCLRViewTransform,
+    SimSiamTransform,
+    SimSiamViewTransform,
     StandardTransform,
     TwoViewsTransform,
 )
@@ -29,6 +31,8 @@ __all__ = [
     "BYOLViewTransform",
     "SimCLRTransform",
     "SimCLRViewTransform",
+    "SimSiamTransform",
+    "SimSiamViewTransform",
     "StandardTransform",
     "EvalTransform",
     "EvalTransformLightly",
