@@ -50,6 +50,10 @@ class BYOL(BaseModel):
     def update_target(self, momentum: float) -> None:
         """Update target parameters with an exponential moving average of online parameters.
 
+        The update is:
+
+            target = momentum * target + (1 - momentum) * online
+
         BatchNorm running statistics are updated by target forward passes.
 
         :param momentum: EMA coefficient applied to the previous target parameters.

@@ -34,10 +34,10 @@ class BYOLLoss(nn.Module):
             logger.error(msg)
             raise ValueError(msg)
 
-    def forward(self, p0: Tensor, p1: Tensor, z0: Tensor, z1: Tensor) -> Tensor:
-        loss_01 = 2 - 2 * F.cosine_similarity(p0, z1, self.dim, self.eps)
-        loss_10 = 2 - 2 * F.cosine_similarity(p1, z0, self.dim, self.eps)
-        loss = loss_01 + loss_10
+    def forward(self, p1: Tensor, p2: Tensor, z1: Tensor, z2: Tensor) -> Tensor:
+        loss_12 = 2 - 2 * F.cosine_similarity(p1, z2, self.dim, self.eps)
+        loss_21 = 2 - 2 * F.cosine_similarity(p2, z1, self.dim, self.eps)
+        loss = loss_12 + loss_21
 
         if self.reduction == "mean":
             loss = loss.mean()

@@ -1,2 +1,3 @@
+from siamese_ssl.modules.byol import BYOLLightningModule
 from siamese_ssl.modules.simclr import SimCLRLightlyLightningModule, SimCLRLightningModule
 from siamese_ssl.modules.supervised_classifier import SupervisedClassifierLightningModule

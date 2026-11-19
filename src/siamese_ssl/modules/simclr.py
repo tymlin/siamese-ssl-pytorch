@@ -140,8 +140,8 @@ class SimCLRLightlyLightningModule(L.LightningModule):
     def __init__(
         self,
         model: SimCLR,
-        optimizer_config: OptimizerConfig,
-        scheduler_config: SchedulerConfig,
+        optimizer_config: OptimizerConfig | dict[str, Any],
+        scheduler_config: SchedulerConfig | dict[str, Any],
         *,
         num_classes: int,
         knn_config: KNNConfig | None,
