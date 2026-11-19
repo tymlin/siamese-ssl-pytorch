@@ -1,5 +1,5 @@
 from siamese_ssl.models.base import BaseModel
-from siamese_ssl.models.byol import BYOL, BYOLResNet18, BYOLResNet50
+from siamese_ssl.models.byol import BYOL, BYOLResNet18, BYOLResNet18Lightly, BYOLResNet50
 from siamese_ssl.models.resnet import (
     ResNet18CIFAR,
     ResNet34CIFAR,
