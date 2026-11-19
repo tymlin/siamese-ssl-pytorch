@@ -40,7 +40,7 @@ class BYOLLightningModule(L.LightningModule):
             }
         )
 
-        self.base_momentum: float = 0.99
+        self.base_ema_momentum: float = 0.99
 
     @property
     def name(self) -> str:
@@ -124,7 +124,7 @@ class BYOLLightningModule(L.LightningModule):
         super().optimizer_step(epoch, batch_idx, optimizer, optimizer_closure)
 
         # update target networks after optimizer step
-        momentum = self.get_ema_momentum(base_momentum=self.base_momentum)
+        momentum = self.get_ema_momentum(base_momentum=self.base_ema_momentum)
         self.model.update_target(momentum)
 
     def on_fit_start(self) -> None:
@@ -133,11 +133,13 @@ class BYOLLightningModule(L.LightningModule):
         epochs = self.trainer.max_epochs
 
         if epochs <= 40:
-            self.base_momentum = 0.97
+            self.base_ema_momentum = 0.97
         elif epochs <= 300:
-            self.base_momentum = 0.99
+            self.base_ema_momentum = 0.99
         else:
-            self.base_momentum = 0.996
+            self.base_ema_momentum = 0.996
+
+        logger.info(f"Using base EMA momentum {self.base_ema_momentum} for `{self.name}` (max_epochs={epochs})")
 
 
 class BYOLLightlyLightningModule(L.LightningModule):
@@ -205,6 +207,8 @@ class BYOLLightlyLightningModule(L.LightningModule):
         self._feature_bank: Tensor | None = None
         self._label_bank: Tensor | None = None
 
+        self.ema_momentum: float = 0.99
+
     @property
     def name(self) -> str:
         return self.__class__.__name__
@@ -249,7 +253,7 @@ class BYOLLightlyLightningModule(L.LightningModule):
         return config
 
     def training_step(self, batch, batch_idx: int) -> dict[str, Tensor]:
-        self.model.update_target(momentum=0.99)
+        self.model.update_target(momentum=self.ema_momentum)
         (view1, view2), labels = batch
         y1, _, p1 = self.forward(view1)
         z1 = self.model.forward_target(view1)
@@ -347,3 +351,6 @@ class BYOLLightlyLightningModule(L.LightningModule):
 
     def on_test_epoch_end(self) -> None:
         self._clear_bank()
+
+    def on_fit_start(self) -> None:
+        logger.info(f"Using fixed EMA momentum {self.ema_momentum} for `{self.name}`")
