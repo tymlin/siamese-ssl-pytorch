@@ -86,6 +86,7 @@ class BYOLLightningModule(L.LightningModule):
         z1 = self.model.forward_target(view1)
         y2, _, p2 = self.forward(view2)
         z2 = self.model.forward_target(view2)
+        # z1, z2 don't need detach(), forward_target invoked with @torch.no_grad()
         loss = self.loss_fn(p1, p2, z1, z2)
 
         output = {"loss": loss}
