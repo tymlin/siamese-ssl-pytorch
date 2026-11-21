@@ -24,7 +24,7 @@ from siamese_ssl.modules import BYOLLightlyLightningModule
 from siamese_ssl.utils.files import save_json
 from siamese_ssl.utils.torch_utils import seed_everything
 
-EPOCHS = 200
+EPOCHS = 500
 BATCH_SIZE = 128
 HOLDOUT_FRACTION = 0.1
 

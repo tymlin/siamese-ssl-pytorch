@@ -25,7 +25,7 @@ class SimSiam(BaseModel):
         super().__init__()
 
     def forward(self, images: Tensor) -> tuple[Tensor, Tensor, Tensor]:
-        """Return online representations, projections and predictions."""
+        """Return representations, projections and predictions."""
         y = self.encoder(images)
         z = self.head_projector(y)
         p = self.head_predictor(z)
