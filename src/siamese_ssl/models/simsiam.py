@@ -1,7 +1,9 @@
 from abc import abstractmethod
 
 import torch
-from torch import Tensor
+from lightly.models.modules import SimSiamPredictionHead as SimSiamPredictionHeadLightly
+from lightly.models.modules.heads import ProjectionHead as ProjectionHeadLightly
+from torch import Tensor, nn
 
 from siamese_ssl.models.backbones import ResNet18Backbone, ResNet50Backbone, ResNetBackbone
 from siamese_ssl.models.base import BaseModel
@@ -46,3 +48,23 @@ class SimSiamResNet50(SimSiam):
         self.encoder = ResNet50Backbone()
         self.head_projector = SimSiamProjectionCIFARHead(in_features=self.encoder.out_features)
         self.head_predictor = SimSiamPredictionHead(in_features=self.head_projector.fc2.out_features)
+
+
+class SimSiamResNet18Lightly(SimSiam):
+    head_projector: ProjectionHeadLightly
+    head_predictor: SimSiamPredictionHeadLightly
+
+    def __init__(self) -> None:
+        super().__init__()
+        self.encoder = ResNet18Backbone()
+        self.head_projector = ProjectionHeadLightly(
+            [
+                (self.encoder.out_features, 2048, nn.BatchNorm1d(2048), nn.ReLU(inplace=True)),
+                (2048, 2048, nn.BatchNorm1d(2048), None),
+            ]
+        )
+        self.head_predictor = SimSiamPredictionHeadLightly(
+            input_dim=2048,
+            hidden_dim=512,
+            output_dim=2048,
+        )

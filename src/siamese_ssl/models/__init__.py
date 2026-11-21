@@ -9,4 +9,4 @@ from siamese_ssl.models.resnet import (
     ResNetCIFAR,
 )
 from siamese_ssl.models.simclr import SimCLR, SimCLRResNet18, SimCLRResNet18Lightly, SimCLRResNet50
-from siamese_ssl.models.simsiam import SimSiam, SimSiamResNet18, SimSiamResNet50
+from siamese_ssl.models.simsiam import SimSiam, SimSiamResNet18, SimSiamResNet18Lightly, SimSiamResNet50

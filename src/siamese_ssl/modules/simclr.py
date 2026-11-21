@@ -225,8 +225,8 @@ class SimCLRLightlyLightningModule(L.LightningModule):
 
     def training_step(self, batch, batch_idx: int) -> dict[str, Tensor]:
         (view1, view2), labels = batch
-        h1, z1 = self(view1)
-        h2, z2 = self(view2)
+        h1, z1 = self.forward(view1)
+        h2, z2 = self.forward(view2)
         loss = self.loss_fn(z1, z2)
         metrics = {"train_loss": loss}
 
