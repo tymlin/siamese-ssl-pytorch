@@ -1,6 +1,7 @@
 from .base import (
     BaseConfig,
     DataConfig,
+    FineTuningConfig,
     KNNConfig,
     LoggingConfig,
     OnlineEvaluatorConfig,

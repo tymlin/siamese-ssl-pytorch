@@ -3,7 +3,7 @@ from typing import Annotated, Self
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
-from siamese_ssl.config.types import Accelerator, DeviceSelection, Precision
+from siamese_ssl.config.types import Accelerator, DeviceSelection, Normalization, Precision
 from siamese_ssl.consts import RUNS_DIRPATH
 from siamese_ssl.data.types import DatasetSplit
 from siamese_ssl.loggers import logger
@@ -17,7 +17,7 @@ class BaseConfig(BaseModel):
 class DataConfig(BaseConfig):
     train_split: DatasetSplit = Field(
         default=DatasetSplit.TRAIN,
-        description="Source dataset split used for training. Must be 'train'.",
+        description="Source dataset split used for training.",
     )
     val_split: DatasetSplit = Field(
         default=DatasetSplit.VALIDATION,
@@ -81,51 +81,6 @@ class DataConfig(BaseConfig):
             raise ValueError(msg)
         return self
 
-    @model_validator(mode="after")
-    def validate_splits(self) -> Self:
-        if self.train_split != DatasetSplit.TRAIN:
-            msg = f"Training requires the train split; got {self.train_split!r}."
-            logger.error(msg)
-            raise ValueError(msg)
-        if self.val_split not in (DatasetSplit.VALIDATION, DatasetSplit.TEST):
-            msg = f"Validation requires the validation or test split; got {self.val_split!r}."
-            logger.error(msg)
-            raise ValueError(msg)
-        if self.test_split not in (None, DatasetSplit.TEST):
-            msg = f"Testing requires the test split or None; got {self.test_split!r}."
-            logger.error(msg)
-            raise ValueError(msg)
-        return self
-
-
-class KNNConfig(BaseConfig):
-    k: int = Field(
-        default=200,
-        ge=1,
-        description="Number of nearest neighbors used for weighted kNN evaluation.",
-    )
-    temperature: float = Field(
-        default=0.1,
-        gt=0,
-        description="Temperature for kNN voting weights, independent of the SSL loss temperature.",
-    )
-
-
-class RepresentationPlotConfig(BaseConfig):
-    projection_method: ProjectionMethod = Field(
-        default=ProjectionMethod.UMAP,
-        description="Algorithm used to project encoder representations to two dimensions.",
-    )
-    every_n_epochs: int = Field(
-        default=1,
-        ge=1,
-        description="Number of completed epochs between representation plots.",
-    )
-    num_samples: Annotated[int, Field(ge=4)] | None = Field(
-        default=None,
-        description="Maximum number of fixed samples selected using the run seed. None uses the entire dataset.",
-    )
-
 
 class OptimizerConfig(BaseConfig):
     lr: float = Field(
@@ -141,13 +96,6 @@ class OptimizerConfig(BaseConfig):
     momentum: Annotated[float, Field(ge=0, lt=1)] | None = Field(
         default=None,
         description="SGD momentum. None uses the optimizer default of zero. Unused by Adam optimizers.",
-    )
-
-
-class OnlineEvaluatorConfig(BaseConfig):
-    optimizer: OptimizerConfig = Field(
-        default_factory=lambda: OptimizerConfig(lr=1e-4, weight_decay=0.0),
-        description="Optimizer hyperparameters for the online linear head.",
     )
 
 
@@ -223,6 +171,42 @@ class LoggingConfig(BaseConfig):
     )
 
 
+class KNNConfig(BaseConfig):
+    k: int = Field(
+        default=200,
+        ge=1,
+        description="Number of nearest neighbors used for weighted kNN evaluation.",
+    )
+    temperature: float = Field(
+        default=0.1,
+        gt=0,
+        description="Temperature for kNN voting weights, independent of the SSL loss temperature.",
+    )
+
+
+class RepresentationPlotConfig(BaseConfig):
+    projection_method: ProjectionMethod = Field(
+        default=ProjectionMethod.UMAP,
+        description="Algorithm used to project encoder representations to two dimensions.",
+    )
+    every_n_epochs: int = Field(
+        default=1,
+        ge=1,
+        description="Number of completed epochs between representation plots.",
+    )
+    num_samples: Annotated[int, Field(ge=4)] | None = Field(
+        default=None,
+        description="Maximum number of fixed samples selected using the run seed. None uses the entire dataset.",
+    )
+
+
+class OnlineEvaluatorConfig(BaseConfig):
+    optimizer: OptimizerConfig = Field(
+        default_factory=lambda: OptimizerConfig(lr=1e-4, weight_decay=0.0),
+        description="Optimizer hyperparameters for the online linear head.",
+    )
+
+
 class TrainingConfig(BaseConfig):
     run_dirpath: Path = Field(
         default=RUNS_DIRPATH,
@@ -260,6 +244,20 @@ class TrainingConfig(BaseConfig):
     logging: LoggingConfig = Field(
         default_factory=LoggingConfig,
         description="Enable or disable CSV and TensorBoard metric logging.",
+    )
+
+
+class FineTuningConfig(TrainingConfig):
+    checkpoint_path: Path = Field(
+        description="SSL checkpoint from which to load the online encoder weights and buffers.",
+    )
+    freeze_backbone: bool = Field(
+        default=True,
+        description="Train only the linear head when True. False fine-tunes both the backbone and head.",
+    )
+    normalization: Normalization = Field(
+        default=Normalization.CIFAR10,
+        description="Image normalization used during pretraining of the selected encoder.",
     )
 
 

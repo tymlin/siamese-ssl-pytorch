@@ -13,6 +13,11 @@ class DeviceSelection(StrEnum):
     AUTO = auto()
 
 
+class Normalization(StrEnum):
+    CIFAR10 = auto()
+    IMAGENET = auto()
+
+
 class Precision(StrEnum):
     FLOAT32 = "32-true"
     FLOAT16 = "16-true"

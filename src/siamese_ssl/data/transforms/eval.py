@@ -8,13 +8,18 @@ from siamese_ssl.data.transforms.constants import CIFAR10_MEAN, CIFAR10_STD
 
 
 class EvalTransform:
-    """Apply basic preprocessing and CIFAR-10 normalization for evaluation."""
+    """Apply basic preprocessing and normalization for evaluation, using CIFAR-10 statistics by default."""
 
-    def __init__(self, image_size: tuple[int, int] | None = None) -> None:
+    def __init__(
+        self,
+        image_size: tuple[int, int] | None = None,
+        mean: tuple[float, float, float] = CIFAR10_MEAN,
+        std: tuple[float, float, float] = CIFAR10_STD,
+    ) -> None:
         self.transform = v2.Compose(
             [
                 BasicTransform(image_size),
-                v2.Normalize(mean=CIFAR10_MEAN, std=CIFAR10_STD),
+                v2.Normalize(mean=mean, std=std),
             ]
         )
 

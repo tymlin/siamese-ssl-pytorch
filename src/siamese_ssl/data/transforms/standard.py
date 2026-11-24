@@ -7,12 +7,14 @@ from siamese_ssl.data.transforms.constants import CIFAR10_MEAN, CIFAR10_STD
 
 
 class StandardTransform:
-    """Apply supervised training augmentations and CIFAR-10 normalization."""
+    """Apply supervised training augmentations and normalization, using CIFAR-10 statistics by default."""
 
     def __init__(
         self,
         image_size: tuple[int, int] | None = None,
         crop_size: tuple[int, int] | None = None,
+        mean: tuple[float, float, float] = CIFAR10_MEAN,
+        std: tuple[float, float, float] = CIFAR10_STD,
     ) -> None:
         steps: list[v2.Transform] = [v2.ToImage()]
 
@@ -25,7 +27,7 @@ class StandardTransform:
             [
                 v2.RandomHorizontalFlip(p=0.5),
                 v2.ToDtype(torch.float32, scale=True),
-                v2.Normalize(mean=CIFAR10_MEAN, std=CIFAR10_STD),
+                v2.Normalize(mean=mean, std=std),
             ]
         )
 

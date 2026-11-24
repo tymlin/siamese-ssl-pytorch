@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from typing import Any
+from typing import Any, Self
 
 import lightning as L
 import torch
@@ -8,7 +8,7 @@ from torch import Tensor, nn
 from torchmetrics.functional.classification import multiclass_accuracy
 
 from siamese_ssl.config import OptimizerConfig, SchedulerConfig
-from siamese_ssl.models import BaseModel
+from siamese_ssl.models import BaseModel, ResNetCIFAR
 
 
 class SupervisedClassifierLightningModule(L.LightningModule):
@@ -105,3 +105,77 @@ class SupervisedClassifierLightningModule(L.LightningModule):
     def test_step(self, batch, batch_idx) -> dict[str, Tensor]:
         output = self._common_step(batch, mode="test")
         return output
+
+
+class SupervisedClassifierFineTuningLightningModule(SupervisedClassifierLightningModule):
+    """Train a linear head on a frozen backbone or fine-tune the entire classifier.
+
+    Linear probing keeps backbone parameters and BatchNorm statistics fixed. Only the backbone forward pass uses
+    no_grad, so gradients still reach the classification head. Full fine-tuning trains both parts with the same LR.
+
+    :param model: Classifier whose backbone already contains the pretrained encoder state.
+    :param optimizer_config: SGD hyperparameters, with the effective learning rate already scaled if needed.
+    :param scheduler_config: Settings controlling the cosine learning rate schedule.
+    :param freeze_backbone: Whether to train only the linear classification head.
+    """
+
+    model: ResNetCIFAR
+
+    def __init__(
+        self,
+        model: ResNetCIFAR,
+        optimizer_config: OptimizerConfig | dict[str, Any],
+        scheduler_config: SchedulerConfig | dict[str, Any],
+        freeze_backbone: bool = True,
+    ) -> None:
+        super().__init__(model, optimizer_config, scheduler_config)
+        self.freeze_backbone = freeze_backbone
+        self.model.backbone.requires_grad_(not self.freeze_backbone)
+        self.train(self.training)
+        self.save_hyperparameters({"freeze_backbone": self.freeze_backbone})
+
+    def train(self, mode: bool = True) -> Self:
+        super().train(mode)
+        if self.freeze_backbone:
+            self.model.backbone.eval()
+        return self
+
+    def on_train_start(self) -> None:
+        # Restore the backbone mode after model summary callbacks
+        self.train()
+
+    def forward(self, x: Tensor) -> Tensor:
+        if self.freeze_backbone:
+            with torch.no_grad():
+                features = self.model.backbone(x)
+        else:
+            features = self.model.backbone(x)
+        output = self.model.head(features)
+        return output
+
+    def configure_optimizers(self):
+        parameters = self.model.head.parameters() if self.freeze_backbone else self.model.parameters()
+        optimizer = torch.optim.SGD(
+            parameters,
+            lr=self.optimizer_config.lr,
+            weight_decay=self.optimizer_config.weight_decay,
+            momentum=self.optimizer_config.momentum if self.optimizer_config.momentum is not None else 0.0,
+        )
+        config: dict[str, Any] = {"optimizer": optimizer}
+        if not self.scheduler_config.enabled:
+            return config
+
+        lr_scheduler = torch.optim.lr_scheduler.CosineAnnealingLR(
+            optimizer,
+            T_max=self.trainer.estimated_stepping_batches,
+            eta_min=0.0,
+        )
+        config.update(
+            {
+                "lr_scheduler": {
+                    "scheduler": lr_scheduler,
+                    "interval": "step",
+                },
+            }
+        )
+        return config
