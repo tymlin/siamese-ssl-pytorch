@@ -13,6 +13,7 @@ from siamese_ssl.callbacks import (
 )
 from siamese_ssl.config import (
     DataConfig,
+    OptimizerConfig,
     SSLTrainingConfig,
     TrainerConfig,
 )
@@ -36,7 +37,7 @@ HOLDOUT_FRACTION = 0.1
 
 if __name__ == "__main__":
     config = SSLTrainingConfig(
-        run_name_suffix=f"simclr_resnet18_adamw_hfrac-{HOLDOUT_FRACTION}_e-{EPOCHS}",
+        run_name_suffix=f"simclr_resnet18_sgd_hfrac-{HOLDOUT_FRACTION}_e-{EPOCHS}",
         data=DataConfig(
             batch_size=BATCH_SIZE,
             image_size=(32, 32),
@@ -44,6 +45,7 @@ if __name__ == "__main__":
             val_split=DatasetSplit.TEST,  # reserve the training holdout for fine-tuning, use test for validation
             test_split=None,
         ),
+        optimizer=OptimizerConfig(lr=6e-2 * (BATCH_SIZE / 128), weight_decay=5e-4, momentum=0.9),
         trainer=TrainerConfig(max_epochs=EPOCHS),
     )
     run_name_suffix = f"_{config.run_name_suffix}" if config.run_name_suffix else ""

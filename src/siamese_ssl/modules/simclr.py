@@ -50,30 +50,27 @@ class SimCLRLightningModule(L.LightningModule):
         return h, z
 
     def configure_optimizers(self):
-        optimizer = torch.optim.AdamW(
+        optimizer = torch.optim.SGD(
             self.parameters(),
             lr=self.optimizer_config.lr,
             weight_decay=self.optimizer_config.weight_decay,
+            momentum=self.optimizer_config.momentum if self.optimizer_config.momentum is not None else 0.0,
         )
         config: dict[str, Any] = {"optimizer": optimizer}
         if not self.scheduler_config.enabled:
             return config
 
-        lr_scheduler = torch.optim.lr_scheduler.OneCycleLR(
+        lr_scheduler = torch.optim.lr_scheduler.CosineAnnealingLR(
             optimizer,
-            max_lr=self.optimizer_config.lr,
-            total_steps=self.trainer.estimated_stepping_batches,
-            pct_start=0.02,
-            anneal_strategy="cos",
-            cycle_momentum=False,
-            final_div_factor=2,
+            T_max=self.trainer.max_epochs,
+            eta_min=0.0,
         )
 
         config.update(
             {
                 "lr_scheduler": {
                     "scheduler": lr_scheduler,
-                    "interval": "step",
+                    "interval": "epoch",
                 },
             }
         )
