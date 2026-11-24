@@ -1,4 +1,4 @@
-from .base import (
+from .models import (
     BaseConfig,
     DataConfig,
     FineTuningConfig,
