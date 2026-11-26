@@ -191,8 +191,8 @@ if __name__ == "__main__":
     best_checkpoint = L.pytorch.callbacks.ModelCheckpoint(
         dirpath=run_dirpath / "checkpoints",
         filename="best-{epoch}-{step}",
-        monitor="val_loss",
-        mode="min",
+        monitor="val_knn_acc" if config.knn is not None else "val_loss",
+        mode="max" if config.knn is not None else "min",
         save_top_k=1,
         enable_version_counter=False,
     )
