@@ -29,7 +29,7 @@ BATCH_SIZE = 128
 HOLDOUT_FRACTION = 0.1
 
 if __name__ == "__main__":
-    optimizer_config = OptimizerConfig(lr=6e-2 * (BATCH_SIZE / 128), weight_decay=5e-4, momentum=0.9)
+    optimizer_config = OptimizerConfig(lr=6e-2 * (BATCH_SIZE / 128))
     config = SSLTrainingConfig(
         run_name_suffix=f"byol_lightly_resnet18_sgd_hfrac-{HOLDOUT_FRACTION}_e-{EPOCHS}",
         data=DataConfig(

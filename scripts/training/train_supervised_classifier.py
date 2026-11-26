@@ -25,13 +25,16 @@ from siamese_ssl.utils.torch_utils import seed_everything
 
 EPOCHS = 100
 BATCH_SIZE = 128
+HOLDOUT_FRACTION = 0.0
 
 if __name__ == "__main__":
     config = TrainingConfig(
-        run_name_suffix=f"resnet18_adamw_e-{EPOCHS}",
+        run_name_suffix=f"resnet18_sgd_e-{EPOCHS}",
         data=DataConfig(
             batch_size=BATCH_SIZE,
+            train_split=DatasetSplit.TRAIN,
             val_split=DatasetSplit.TEST,
+            holdout_fraction=HOLDOUT_FRACTION,
         ),
         trainer=TrainerConfig(max_epochs=EPOCHS),
     )

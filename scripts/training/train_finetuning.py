@@ -29,28 +29,26 @@ from siamese_ssl.utils.torch_utils import load_ssl_encoder_weights, seed_everyth
 EPOCHS = 100
 BATCH_SIZE = 128
 HOLDOUT_FRACTION = 0.1
-FREEZE_BACKBONE = True
-BASE_LR = 0.1 if FREEZE_BACKBONE else 0.05
-CHECKPOINT_PATH = (
-    RUNS_DIRPATH
-    / "2026-11-19_23-23-41_byol_resnet18_adamw_hfrac-0.1_e-500"
-    / "checkpoints"
-    / "best-epoch=494-step=173745.ckpt"
-)
+FREEZE_BACKBONE = False
+NORMALIZATION = Normalization.CIFAR10
+CHECKPOINT_PATH = RUNS_DIRPATH / "checkpoint.ckpt"
 
 if __name__ == "__main__":
     mode = "linear_probe" if FREEZE_BACKBONE else "finetuning"
+    source_run = CHECKPOINT_PATH.parent.parent.name
     config = FineTuningConfig(
         checkpoint_path=CHECKPOINT_PATH,
         freeze_backbone=FREEZE_BACKBONE,
-        run_name_suffix=f"{mode}_resnet18_sgd_hfrac-{HOLDOUT_FRACTION}_e-{EPOCHS}",
+        backbone_lr=1e-3,
+        normalization=NORMALIZATION,
+        run_name_suffix=f"{mode}_resnet18_sgd_hfrac-{HOLDOUT_FRACTION}_e-{EPOCHS}__from-{source_run}",
         data=DataConfig(
             batch_size=BATCH_SIZE,
             train_split=DatasetSplit.VALIDATION,
             val_split=DatasetSplit.TEST,
             holdout_fraction=HOLDOUT_FRACTION,
         ),
-        optimizer=OptimizerConfig(lr=BASE_LR * (BATCH_SIZE / 256), weight_decay=0.0, momentum=0.9),
+        optimizer=OptimizerConfig(weight_decay=0.0),
         trainer=TrainerConfig(max_epochs=EPOCHS),
     )
     run_name_suffix = f"_{config.run_name_suffix}" if config.run_name_suffix else ""
@@ -168,6 +166,7 @@ if __name__ == "__main__":
         optimizer_config=config.optimizer,
         scheduler_config=config.scheduler,
         freeze_backbone=config.freeze_backbone,
+        backbone_lr=config.backbone_lr,
     )
 
     trainer = L.Trainer(

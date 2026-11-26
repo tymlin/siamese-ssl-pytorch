@@ -84,17 +84,17 @@ class DataConfig(BaseConfig):
 
 class OptimizerConfig(BaseConfig):
     lr: float = Field(
-        default=1e-3,
+        default=0.1,
         gt=0,
         description="Learning rate used by the optimizer.",
     )
     weight_decay: float = Field(
-        default=1e-2,
+        default=5e-4,
         ge=0,
         description="Weight decay coefficient used by the optimizer.",
     )
     momentum: Annotated[float, Field(ge=0, lt=1)] | None = Field(
-        default=None,
+        default=0.9,
         description="SGD momentum. None uses the optimizer default of zero. Unused by Adam optimizers.",
     )
 
@@ -254,6 +254,10 @@ class FineTuningConfig(TrainingConfig):
     freeze_backbone: bool = Field(
         default=True,
         description="Train only the linear head when True. False fine-tunes both the backbone and head.",
+    )
+    backbone_lr: Annotated[float, Field(gt=0)] | None = Field(
+        default=None,
+        description="Backbone learning rate. None uses optimizer.lr. Ignored when the backbone is frozen.",
     )
     normalization: Normalization = Field(
         default=Normalization.CIFAR10,
