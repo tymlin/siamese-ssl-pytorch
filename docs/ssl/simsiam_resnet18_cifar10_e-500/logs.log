@@ -1,0 +1,369 @@
+INFO     | MainProcess:MainThread | __main__:<module>:54 | Logging into directory: `runs/ssl/simsiam_resnet18_cifar10_e-500`
+INFO     | MainProcess:MainThread | siamese_ssl.utils.files:save_json:86 | Saving JSON file to path: 'runs/ssl/simsiam_resnet18_cifar10_e-500/config.json'
+INFO     | MainProcess:MainThread | __main__:<module>:58 | Training configuration:
+{
+    "run_dirpath": "runs/ssl/simsiam_resnet18_cifar10_e-500",
+    "run_name_suffix": "simsiam_resnet18_cifar10_e-500",
+    "seed": 42,
+    "data": {
+        "train_split": "train",
+        "val_split": "test",
+        "test_split": null,
+        "holdout_fraction": 0.1,
+        "image_size": [
+            32,
+            32
+        ],
+        "batch_size": 128,
+        "num_workers": 8,
+        "persistent_workers": true,
+        "pin_memory": true,
+        "drop_last": true,
+        "shuffle": true
+    },
+    "optimizer": {
+        "lr": 0.015,
+        "weight_decay": 0.0005,
+        "momentum": 0.9
+    },
+    "scheduler": {
+        "enabled": true
+    },
+    "trainer": {
+        "max_epochs": 500,
+        "accelerator": "auto",
+        "devices": 1,
+        "precision": "32-true",
+        "log_every_n_steps": 1,
+        "accumulate_grad_batches": 1,
+        "limit_train_batches": 1.0,
+        "limit_val_batches": 1.0,
+        "limit_test_batches": 1.0
+    },
+    "logging": {
+        "csv": true,
+        "tensorboard": true
+    },
+    "knn": {
+        "k": 200,
+        "temperature": 0.1
+    },
+    "online_evaluator": {
+        "optimizer": {
+            "lr": 0.0001,
+            "weight_decay": 0.0,
+            "momentum": null
+        }
+    },
+    "representation_plot": {
+        "projection_method": "umap",
+        "every_n_epochs": 1,
+        "num_samples": null
+    }
+}
+INFO     | MainProcess:MainThread | siamese_ssl.utils.torch_utils:seed_everything:13 | Setting seed to 42
+INFO     | MainProcess:MainThread | siamese_ssl.data.datasets:__init__:165 | Initialized `CIFAR10-train` dataset with 45000 images (seed=42, holdout_fraction=0.1)
+INFO     | MainProcess:MainThread | siamese_ssl.data.datasets:__init__:165 | Initialized `CIFAR10-test` dataset with 10000 images (seed=42, holdout_fraction=0.1)
+INFO     | MainProcess:MainThread | __main__:<module>:88 | Reserved 5000 training images for later fine-tuning
+INFO     | MainProcess:MainThread | siamese_ssl.data.datamodule:_log_info:136 | Datasets summary:
+	     train: 45000 (CIFAR10-train)
+	validation: 10000 (CIFAR10-test)
+	      test: 0 (None)
+INFO     | MainProcess:MainThread | siamese_ssl.data.datamodule:_log_info:145 | Transforms summary:
+	train:
+		SimSiamTransform(transform=SimSiamViewTransform(transform=Compose(
+		      ToImage()
+		      ToDtype(scale=True)
+		      RandomResizedCrop(size=(32, 32), scale=(0.2, 1.0), ratio=(0.75, 1.3333333333333333), interpolation=InterpolationMode.BILINEAR, antialias=True)
+		      RandomHorizontalFlip(p=0.5)
+		      RandomApply(    ColorJitter(brightness=(0.6, 1.4), contrast=(0.6, 1.4), saturation=(0.6, 1.4), hue=(-0.1, 0.1)))
+		      RandomGrayscale(p=0.2)
+		      ToDtype(scale=True)
+		      Normalize(mean=[0.4914, 0.4822, 0.4465], std=[0.247, 0.2435, 0.2616], inplace=False)
+		)), second_transform=SimSiamViewTransform(transform=Compose(
+		      ToImage()
+		      ToDtype(scale=True)
+		      RandomResizedCrop(size=(32, 32), scale=(0.2, 1.0), ratio=(0.75, 1.3333333333333333), interpolation=InterpolationMode.BILINEAR, antialias=True)
+		      RandomHorizontalFlip(p=0.5)
+		      RandomApply(    ColorJitter(brightness=(0.6, 1.4), contrast=(0.6, 1.4), saturation=(0.6, 1.4), hue=(-0.1, 0.1)))
+		      RandomGrayscale(p=0.2)
+		      ToDtype(scale=True)
+		      Normalize(mean=[0.4914, 0.4822, 0.4465], std=[0.247, 0.2435, 0.2616], inplace=False)
+		)))
+	validation:
+		SimSiamTransform(transform=SimSiamViewTransform(transform=Compose(
+		      ToImage()
+		      ToDtype(scale=True)
+		      RandomResizedCrop(size=(32, 32), scale=(0.2, 1.0), ratio=(0.75, 1.3333333333333333), interpolation=InterpolationMode.BILINEAR, antialias=True)
+		      RandomHorizontalFlip(p=0.5)
+		      RandomApply(    ColorJitter(brightness=(0.6, 1.4), contrast=(0.6, 1.4), saturation=(0.6, 1.4), hue=(-0.1, 0.1)))
+		      RandomGrayscale(p=0.2)
+		      ToDtype(scale=True)
+		      Normalize(mean=[0.4914, 0.4822, 0.4465], std=[0.247, 0.2435, 0.2616], inplace=False)
+		)), second_transform=SimSiamViewTransform(transform=Compose(
+		      ToImage()
+		      ToDtype(scale=True)
+		      RandomResizedCrop(size=(32, 32), scale=(0.2, 1.0), ratio=(0.75, 1.3333333333333333), interpolation=InterpolationMode.BILINEAR, antialias=True)
+		      RandomHorizontalFlip(p=0.5)
+		      RandomApply(    ColorJitter(brightness=(0.6, 1.4), contrast=(0.6, 1.4), saturation=(0.6, 1.4), hue=(-0.1, 0.1)))
+		      RandomGrayscale(p=0.2)
+		      ToDtype(scale=True)
+		      Normalize(mean=[0.4914, 0.4822, 0.4465], std=[0.247, 0.2435, 0.2616], inplace=False)
+		)))
+INFO     | MainProcess:MainThread | siamese_ssl.data.datamodule:_log_info:152 | Dataloader batches summary:
+	     train: 351 batches
+	validation: 79 batches
+	      test: None
+INFO     | MainProcess:MainThread | siamese_ssl.data.datasets:__init__:165 | Initialized `CIFAR10-test` dataset with 10000 images (seed=42, holdout_fraction=0.1)
+INFO     | MainProcess:MainThread | siamese_ssl.data.datasets:__init__:165 | Initialized `CIFAR10-train` dataset with 45000 images (seed=42, holdout_fraction=0.1)
+INFO     | MainProcess:MainThread | siamese_ssl.data.datamodule:_log_info:136 | Datasets summary:
+	     train: 45000 (CIFAR10-train)
+	validation: 10000 (CIFAR10-test)
+	      test: 0 (None)
+INFO     | MainProcess:MainThread | siamese_ssl.data.datamodule:_log_info:145 | Transforms summary:
+	train:
+		EvalTransform(transform=Compose(
+		      BasicTransform(transform=Compose(
+		        ToImage()
+		        ToDtype(scale=True)
+		  ))
+		      Normalize(mean=[0.4914, 0.4822, 0.4465], std=[0.247, 0.2435, 0.2616], inplace=False)
+		))
+	validation:
+		EvalTransform(transform=Compose(
+		      BasicTransform(transform=Compose(
+		        ToImage()
+		        ToDtype(scale=True)
+		  ))
+		      Normalize(mean=[0.4914, 0.4822, 0.4465], std=[0.247, 0.2435, 0.2616], inplace=False)
+		))
+INFO     | MainProcess:MainThread | siamese_ssl.data.datamodule:_log_info:152 | Dataloader batches summary:
+	     train: 352 batches
+	validation: 79 batches
+	      test: None
+INFO     | MainProcess:MainThread | __main__:<module>:228 | Using device: `cuda:0`
+INFO     | MainProcess:MainThread | __main__:<module>:230 | Starting training for module `SimSiamLightningModule` with model `SimSiamResNet18`
+INFO     | MainProcess:MainThread | lightning.pytorch.accelerators.cuda:set_nvidia_flags:61 | LOCAL_RANK: 0 - CUDA_VISIBLE_DEVICES: [0]
+INFO     | MainProcess:MainThread | siamese_ssl.callbacks.summary:summarize:75 |
+┏━━━┳━━━━━━━━━━━━━━━━━━━━━━┳━━━━━━━━━━━━━━━━━━━━━━━━━━━━┳━━━━━━━━┳━━━━━━━┳━━━━━━━┓
+┃   ┃ Name                 ┃ Type                       ┃ Params ┃ Mode  ┃ FLOPs ┃
+┡━━━╇━━━━━━━━━━━━━━━━━━━━━━╇━━━━━━━━━━━━━━━━━━━━━━━━━━━━╇━━━━━━━━╇━━━━━━━╇━━━━━━━┩
+│ 0 │ model                │ SimSiamResNet18            │ 18.5 M │ train │     0 │
+│ 1 │ model.encoder        │ ResNet18Backbone           │ 11.2 M │ train │     0 │
+│ 2 │ model.head_projector │ SimSiamProjectionCIFARHead │  5.3 M │ train │     0 │
+│ 3 │ model.head_predictor │ SimSiamPredictionHead      │  2.1 M │ train │     0 │
+│ 4 │ loss_fn              │ SimSiamLoss                │      0 │ train │     0 │
+└───┴──────────────────────┴────────────────────────────┴────────┴───────┴───────┘
+Trainable params: 18.5 M
+Non-trainable params: 0
+Total params: 18.5 M
+Total estimated model params size (MB): 74.081
+Modules in train mode: 75
+Modules in eval mode: 0
+Total FLOPs: 0
+INFO     | MainProcess:MainThread | siamese_ssl.callbacks.summary:on_train_start:65 | `SimSiamLightningModule` summary:
+	Model structure:
+		SimSiamResNet18(
+		  (encoder): ResNet18Backbone(
+		    (conv1): Conv2d(3, 64, kernel_size=(3, 3), stride=(1, 1), padding=(1, 1), bias=False)
+		    (bn1): BatchNorm2d(64, eps=1e-05, momentum=0.1, affine=True, bias=True, track_running_stats=True)
+		    (layer1): Sequential(
+		      (0): BasicBlock(
+		        (conv1): Conv2d(64, 64, kernel_size=(3, 3), stride=(1, 1), padding=(1, 1), bias=False)
+		        (bn1): BatchNorm2d(64, eps=1e-05, momentum=0.1, affine=True, bias=True, track_running_stats=True)
+		        (conv2): Conv2d(64, 64, kernel_size=(3, 3), stride=(1, 1), padding=(1, 1), bias=False)
+		        (bn2): BatchNorm2d(64, eps=1e-05, momentum=0.1, affine=True, bias=True, track_running_stats=True)
+		        (shortcut): Sequential()
+		      )
+		      (1): BasicBlock(
+		        (conv1): Conv2d(64, 64, kernel_size=(3, 3), stride=(1, 1), padding=(1, 1), bias=False)
+		        (bn1): BatchNorm2d(64, eps=1e-05, momentum=0.1, affine=True, bias=True, track_running_stats=True)
+		        (conv2): Conv2d(64, 64, kernel_size=(3, 3), stride=(1, 1), padding=(1, 1), bias=False)
+		        (bn2): BatchNorm2d(64, eps=1e-05, momentum=0.1, affine=True, bias=True, track_running_stats=True)
+		        (shortcut): Sequential()
+		      )
+		    )
+		    (layer2): Sequential(
+		      (0): BasicBlock(
+		        (conv1): Conv2d(64, 128, kernel_size=(3, 3), stride=(2, 2), padding=(1, 1), bias=False)
+		        (bn1): BatchNorm2d(128, eps=1e-05, momentum=0.1, affine=True, bias=True, track_running_stats=True)
+		        (conv2): Conv2d(128, 128, kernel_size=(3, 3), stride=(1, 1), padding=(1, 1), bias=False)
+		        (bn2): BatchNorm2d(128, eps=1e-05, momentum=0.1, affine=True, bias=True, track_running_stats=True)
+		        (shortcut): Sequential(
+		          (0): Conv2d(64, 128, kernel_size=(1, 1), stride=(2, 2), bias=False)
+		          (1): BatchNorm2d(128, eps=1e-05, momentum=0.1, affine=True, bias=True, track_running_stats=True)
+		        )
+		      )
+		      (1): BasicBlock(
+		        (conv1): Conv2d(128, 128, kernel_size=(3, 3), stride=(1, 1), padding=(1, 1), bias=False)
+		        (bn1): BatchNorm2d(128, eps=1e-05, momentum=0.1, affine=True, bias=True, track_running_stats=True)
+		        (conv2): Conv2d(128, 128, kernel_size=(3, 3), stride=(1, 1), padding=(1, 1), bias=False)
+		        (bn2): BatchNorm2d(128, eps=1e-05, momentum=0.1, affine=True, bias=True, track_running_stats=True)
+		        (shortcut): Sequential()
+		      )
+		    )
+		    (layer3): Sequential(
+		      (0): BasicBlock(
+		        (conv1): Conv2d(128, 256, kernel_size=(3, 3), stride=(2, 2), padding=(1, 1), bias=False)
+		        (bn1): BatchNorm2d(256, eps=1e-05, momentum=0.1, affine=True, bias=True, track_running_stats=True)
+		        (conv2): Conv2d(256, 256, kernel_size=(3, 3), stride=(1, 1), padding=(1, 1), bias=False)
+		        (bn2): BatchNorm2d(256, eps=1e-05, momentum=0.1, affine=True, bias=True, track_running_stats=True)
+		        (shortcut): Sequential(
+		          (0): Conv2d(128, 256, kernel_size=(1, 1), stride=(2, 2), bias=False)
+		          (1): BatchNorm2d(256, eps=1e-05, momentum=0.1, affine=True, bias=True, track_running_stats=True)
+		        )
+		      )
+		      (1): BasicBlock(
+		        (conv1): Conv2d(256, 256, kernel_size=(3, 3), stride=(1, 1), padding=(1, 1), bias=False)
+		        (bn1): BatchNorm2d(256, eps=1e-05, momentum=0.1, affine=True, bias=True, track_running_stats=True)
+		        (conv2): Conv2d(256, 256, kernel_size=(3, 3), stride=(1, 1), padding=(1, 1), bias=False)
+		        (bn2): BatchNorm2d(256, eps=1e-05, momentum=0.1, affine=True, bias=True, track_running_stats=True)
+		        (shortcut): Sequential()
+		      )
+		    )
+		    (layer4): Sequential(
+		      (0): BasicBlock(
+		        (conv1): Conv2d(256, 512, kernel_size=(3, 3), stride=(2, 2), padding=(1, 1), bias=False)
+		        (bn1): BatchNorm2d(512, eps=1e-05, momentum=0.1, affine=True, bias=True, track_running_stats=True)
+		        (conv2): Conv2d(512, 512, kernel_size=(3, 3), stride=(1, 1), padding=(1, 1), bias=False)
+		        (bn2): BatchNorm2d(512, eps=1e-05, momentum=0.1, affine=True, bias=True, track_running_stats=True)
+		        (shortcut): Sequential(
+		          (0): Conv2d(256, 512, kernel_size=(1, 1), stride=(2, 2), bias=False)
+		          (1): BatchNorm2d(512, eps=1e-05, momentum=0.1, affine=True, bias=True, track_running_stats=True)
+		        )
+		      )
+		      (1): BasicBlock(
+		        (conv1): Conv2d(512, 512, kernel_size=(3, 3), stride=(1, 1), padding=(1, 1), bias=False)
+		        (bn1): BatchNorm2d(512, eps=1e-05, momentum=0.1, affine=True, bias=True, track_running_stats=True)
+		        (conv2): Conv2d(512, 512, kernel_size=(3, 3), stride=(1, 1), padding=(1, 1), bias=False)
+		        (bn2): BatchNorm2d(512, eps=1e-05, momentum=0.1, affine=True, bias=True, track_running_stats=True)
+		        (shortcut): Sequential()
+		      )
+		    )
+		    (avg_pool): AdaptiveAvgPool2d(output_size=(1, 1))
+		  )
+		  (head_projector): SimSiamProjectionCIFARHead(
+		    (fc1): Linear(in_features=512, out_features=2048, bias=False)
+		    (bn1): BatchNorm1d(2048, eps=1e-05, momentum=0.1, affine=True, bias=True, track_running_stats=True)
+		    (relu): ReLU()
+		    (fc2): Linear(in_features=2048, out_features=2048, bias=False)
+		    (bn2): BatchNorm1d(2048, eps=1e-05, momentum=0.1, affine=True, bias=True, track_running_stats=True)
+		  )
+		  (head_predictor): SimSiamPredictionHead(
+		    (fc1): Linear(in_features=2048, out_features=512, bias=False)
+		    (bn1): BatchNorm1d(512, eps=1e-05, momentum=0.1, affine=True, bias=True, track_running_stats=True)
+		    (relu): ReLU()
+		    (fc2): Linear(in_features=512, out_features=2048, bias=True)
+		  )
+		)
+	Model summary:
+		=================================================================================================================================================
+		Layer (type:depth-idx)                        Input Shape               Output Shape              Param #                   Param %
+		=================================================================================================================================================
+		SimSiamResNet18                               [128, 3, 32, 32]          [128, 512]                --                             --
+		├─ResNet18Backbone: 1-1                       [128, 3, 32, 32]          [128, 512]                --                             --
+		│    └─Conv2d: 2-1                            [128, 3, 32, 32]          [128, 64, 32, 32]         1,728                       0.01%
+		│    └─BatchNorm2d: 2-2                       [128, 64, 32, 32]         [128, 64, 32, 32]         128                         0.00%
+		│    └─Sequential: 2-3                        [128, 64, 32, 32]         [128, 64, 32, 32]         --                             --
+		│    │    └─BasicBlock: 3-1                   [128, 64, 32, 32]         [128, 64, 32, 32]         --                             --
+		│    │    │    └─Conv2d: 4-1                  [128, 64, 32, 32]         [128, 64, 32, 32]         36,864                      0.20%
+		│    │    │    └─BatchNorm2d: 4-2             [128, 64, 32, 32]         [128, 64, 32, 32]         128                         0.00%
+		│    │    │    └─Conv2d: 4-3                  [128, 64, 32, 32]         [128, 64, 32, 32]         36,864                      0.20%
+		│    │    │    └─BatchNorm2d: 4-4             [128, 64, 32, 32]         [128, 64, 32, 32]         128                         0.00%
+		│    │    │    └─Sequential: 4-5              [128, 64, 32, 32]         [128, 64, 32, 32]         --                             --
+		│    │    └─BasicBlock: 3-2                   [128, 64, 32, 32]         [128, 64, 32, 32]         --                             --
+		│    │    │    └─Conv2d: 4-6                  [128, 64, 32, 32]         [128, 64, 32, 32]         36,864                      0.20%
+		│    │    │    └─BatchNorm2d: 4-7             [128, 64, 32, 32]         [128, 64, 32, 32]         128                         0.00%
+		│    │    │    └─Conv2d: 4-8                  [128, 64, 32, 32]         [128, 64, 32, 32]         36,864                      0.20%
+		│    │    │    └─BatchNorm2d: 4-9             [128, 64, 32, 32]         [128, 64, 32, 32]         128                         0.00%
+		│    │    │    └─Sequential: 4-10             [128, 64, 32, 32]         [128, 64, 32, 32]         --                             --
+		│    └─Sequential: 2-4                        [128, 64, 32, 32]         [128, 128, 16, 16]        --                             --
+		│    │    └─BasicBlock: 3-3                   [128, 64, 32, 32]         [128, 128, 16, 16]        --                             --
+		│    │    │    └─Conv2d: 4-11                 [128, 64, 32, 32]         [128, 128, 16, 16]        73,728                      0.40%
+		│    │    │    └─BatchNorm2d: 4-12            [128, 128, 16, 16]        [128, 128, 16, 16]        256                         0.00%
+		│    │    │    └─Conv2d: 4-13                 [128, 128, 16, 16]        [128, 128, 16, 16]        147,456                     0.80%
+		│    │    │    └─BatchNorm2d: 4-14            [128, 128, 16, 16]        [128, 128, 16, 16]        256                         0.00%
+		│    │    │    └─Sequential: 4-15             [128, 64, 32, 32]         [128, 128, 16, 16]        8,448                       0.05%
+		│    │    └─BasicBlock: 3-4                   [128, 128, 16, 16]        [128, 128, 16, 16]        --                             --
+		│    │    │    └─Conv2d: 4-16                 [128, 128, 16, 16]        [128, 128, 16, 16]        147,456                     0.80%
+		│    │    │    └─BatchNorm2d: 4-17            [128, 128, 16, 16]        [128, 128, 16, 16]        256                         0.00%
+		│    │    │    └─Conv2d: 4-18                 [128, 128, 16, 16]        [128, 128, 16, 16]        147,456                     0.80%
+		│    │    │    └─BatchNorm2d: 4-19            [128, 128, 16, 16]        [128, 128, 16, 16]        256                         0.00%
+		│    │    │    └─Sequential: 4-20             [128, 128, 16, 16]        [128, 128, 16, 16]        --                             --
+		│    └─Sequential: 2-5                        [128, 128, 16, 16]        [128, 256, 8, 8]          --                             --
+		│    │    └─BasicBlock: 3-5                   [128, 128, 16, 16]        [128, 256, 8, 8]          --                             --
+		│    │    │    └─Conv2d: 4-21                 [128, 128, 16, 16]        [128, 256, 8, 8]          294,912                     1.59%
+		│    │    │    └─BatchNorm2d: 4-22            [128, 256, 8, 8]          [128, 256, 8, 8]          512                         0.00%
+		│    │    │    └─Conv2d: 4-23                 [128, 256, 8, 8]          [128, 256, 8, 8]          589,824                     3.18%
+		│    │    │    └─BatchNorm2d: 4-24            [128, 256, 8, 8]          [128, 256, 8, 8]          512                         0.00%
+		│    │    │    └─Sequential: 4-25             [128, 128, 16, 16]        [128, 256, 8, 8]          33,280                      0.18%
+		│    │    └─BasicBlock: 3-6                   [128, 256, 8, 8]          [128, 256, 8, 8]          --                             --
+		│    │    │    └─Conv2d: 4-26                 [128, 256, 8, 8]          [128, 256, 8, 8]          589,824                     3.18%
+		│    │    │    └─BatchNorm2d: 4-27            [128, 256, 8, 8]          [128, 256, 8, 8]          512                         0.00%
+		│    │    │    └─Conv2d: 4-28                 [128, 256, 8, 8]          [128, 256, 8, 8]          589,824                     3.18%
+		│    │    │    └─BatchNorm2d: 4-29            [128, 256, 8, 8]          [128, 256, 8, 8]          512                         0.00%
+		│    │    │    └─Sequential: 4-30             [128, 256, 8, 8]          [128, 256, 8, 8]          --                             --
+		│    └─Sequential: 2-6                        [128, 256, 8, 8]          [128, 512, 4, 4]          --                             --
+		│    │    └─BasicBlock: 3-7                   [128, 256, 8, 8]          [128, 512, 4, 4]          --                             --
+		│    │    │    └─Conv2d: 4-31                 [128, 256, 8, 8]          [128, 512, 4, 4]          1,179,648                   6.37%
+		│    │    │    └─BatchNorm2d: 4-32            [128, 512, 4, 4]          [128, 512, 4, 4]          1,024                       0.01%
+		│    │    │    └─Conv2d: 4-33                 [128, 512, 4, 4]          [128, 512, 4, 4]          2,359,296                  12.74%
+		│    │    │    └─BatchNorm2d: 4-34            [128, 512, 4, 4]          [128, 512, 4, 4]          1,024                       0.01%
+		│    │    │    └─Sequential: 4-35             [128, 256, 8, 8]          [128, 512, 4, 4]          132,096                     0.71%
+		│    │    └─BasicBlock: 3-8                   [128, 512, 4, 4]          [128, 512, 4, 4]          --                             --
+		│    │    │    └─Conv2d: 4-36                 [128, 512, 4, 4]          [128, 512, 4, 4]          2,359,296                  12.74%
+		│    │    │    └─BatchNorm2d: 4-37            [128, 512, 4, 4]          [128, 512, 4, 4]          1,024                       0.01%
+		│    │    │    └─Conv2d: 4-38                 [128, 512, 4, 4]          [128, 512, 4, 4]          2,359,296                  12.74%
+		│    │    │    └─BatchNorm2d: 4-39            [128, 512, 4, 4]          [128, 512, 4, 4]          1,024                       0.01%
+		│    │    │    └─Sequential: 4-40             [128, 512, 4, 4]          [128, 512, 4, 4]          --                             --
+		│    └─AdaptiveAvgPool2d: 2-7                 [128, 512, 4, 4]          [128, 512, 1, 1]          --                             --
+		├─SimSiamProjectionCIFARHead: 1-2             [128, 512]                [128, 2048]               --                             --
+		│    └─Linear: 2-8                            [128, 512]                [128, 2048]               1,048,576                   5.66%
+		│    └─BatchNorm1d: 2-9                       [128, 2048]               [128, 2048]               4,096                       0.02%
+		│    └─ReLU: 2-10                             [128, 2048]               [128, 2048]               --                             --
+		│    └─Linear: 2-11                           [128, 2048]               [128, 2048]               4,194,304                  22.65%
+		│    └─BatchNorm1d: 2-12                      [128, 2048]               [128, 2048]               4,096                       0.02%
+		├─SimSiamPredictionHead: 1-3                  [128, 2048]               [128, 2048]               --                             --
+		│    └─Linear: 2-13                           [128, 2048]               [128, 512]                1,048,576                   5.66%
+		│    └─BatchNorm1d: 2-14                      [128, 512]                [128, 512]                1,024                       0.01%
+		│    └─ReLU: 2-15                             [128, 512]                [128, 512]                --                             --
+		│    └─Linear: 2-16                           [128, 512]                [128, 2048]               1,050,624                   5.67%
+		=================================================================================================================================================
+		Total params: 18,520,128
+		Trainable params: 18,520,128
+		Non-trainable params: 0
+		Total mult-adds (Units.GIGABYTES): 72.04
+		=================================================================================================================================================
+		Input size (MB): 1.57
+		Forward/backward pass size (MB): 1269.83
+		Params size (MB): 74.08
+		Estimated Total Size (MB): 1345.48
+		=================================================================================================================================================
+	Optimizer:
+		SGD (
+		Parameter Group 0
+		    dampening: 0
+		    differentiable: False
+		    foreach: None
+		    fused: None
+		    initial_lr: 0.015
+		    lr: 0.015
+		    maximize: False
+		    momentum: 0.9
+		    nesterov: False
+		    weight_decay: 0.0005
+		)
+	LR scheduler:
+		CosineAnnealingLR:
+		    T_max: 500
+		    eta_min: 0.0
+		    base_lrs: [0.015]
+		    last_epoch: 0
+		    _step_count: 1
+		    _is_initial: False
+		    _get_lr_called_within_step: False
+		    _last_lr: [0.015]
+		    interval: epoch
+		    frequency: 1
+	Loss function:
+		SimSiamLoss(dim=1, eps=1e-08, reduction='mean')
