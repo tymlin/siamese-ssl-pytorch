@@ -54,7 +54,7 @@ if __name__ == "__main__":
     run_name_suffix = f"_{config.run_name_suffix}" if config.run_name_suffix else ""
     run_dirpath = config.run_dirpath / f"{NOW}{run_name_suffix}"
     configure_logger(run_dirpath=run_dirpath)
-    logger.info(f"Logging into directory: `{run_dirpath}`")
+    logger.info(f"Logging into directory: '{run_dirpath}'")
 
     config.run_dirpath = run_dirpath
     save_json(run_dirpath / "config.json", config.model_dump(mode="json"))
