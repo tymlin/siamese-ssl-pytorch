@@ -1,4 +1,4 @@
-# Siamese Self-supervised Learning in PyTorch
+# Siamese Self-Supervised Learning in PyTorch: SimCLR, BYOL and SimSiam
 
 ## Installation
 
@@ -20,9 +20,9 @@ uv sync --no-dev
 
 A small PyTorch and Lightning project for **[SimCLR](https://arxiv.org/abs/2002.05709)**,
 **[BYOL](https://arxiv.org/abs/2006.07733)** and **[SimSiam](https://arxiv.org/abs/2011.10566)** on **CIFAR-10**.
-The repository includes
-implementations of the models, losses, two-view augmentations and representation evaluation, alongside versions using
-[Lightly](https://github.com/lightly-ai/lightly) components with the same local ResNet backbone.
+The repository includes implementations of the models, losses, two-view augmentations and representation evaluation,
+alongside versions using [Lightly](https://github.com/lightly-ai/lightly) components with the same local ResNet
+backbone.
 
 - **SimCLR** learns representations with the NT-Xent contrastive loss.
 - **BYOL** matches predictions to an exponential moving average target network.
